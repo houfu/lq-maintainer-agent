@@ -1,0 +1,18 @@
+{
+  "schema": "lq-maintainer-agent:record:v1",
+  "generated_at": "2026-12-23T08:00:00Z",
+  "canon": {"repo": "fixture-org/fixture-canon", "ref": "main", "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+  "community": {"repo": "fixture-org/fixture-community", "ref": "main", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+  "adrs": [
+    {"number": "0101", "path": "docs/adr/0101-fixture.md", "title": "Fixture decision", "status": "Accepted", "status_raw": "Accepted",
+     "status_date": "2026-06-20", "decided_on": null, "minutes_link": null, "owner_present": true,
+     "deciding_body_present": false, "header_shape": "bold-lines", "supersedes": [], "superseded_by": []}
+  ],
+  "mini_prds": [],
+  "decisions": [
+    {"row": 7, "date": "2026-09-20", "decision": "Fixture ruling on the item.", "canonical_raw": "x",
+     "minutes_path": "meetings/2026-09-20-weekly/notes.md", "status_raw": "x", "adr_numbers": ["0101"],
+     "pr_numbers": [9001], "provisional": false, "minutes_only": false}
+  ],
+  "meetings": []
+}

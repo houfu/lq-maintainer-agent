@@ -12,7 +12,11 @@
 #   - a --dry-run over the fixture cache publishes the clean two-head
 #     item, comes out clean on the item carrying a local path and an
 #     address, and REFUSES the item whose footer records E-21 (PB-02);
-#   - render-deck.sh still passes its own suite with the header option.
+#   - render-deck.sh still passes its own suite with the header option;
+#   - publish/site-refresh.sh, run against a stub generator and a local
+#     bare repository: it never pushes unless told to, stops when a build
+#     would lose a published item or round, and stops when the Pages
+#     branch has moved.
 #
 # A real run reads the maintainer's caches and GitHub state on their
 # machine (publish/site-refresh.sh); nothing here pretends to be one.
@@ -37,6 +41,9 @@ on:
       - "rules/publishing.md"
       - "ci/fixtures/publish/**"
       - "ci/scripts/test-publish-site.sh"
+      - "publish/site-refresh.sh"
+      - "ci/scripts/test-site-refresh.sh"
+      - "ci/fixtures/site-refresh/**"
       - "ci/publish-site-test.yml"
       - ".github/workflows/publish-site-test.yml"
   workflow_dispatch:
@@ -73,3 +80,8 @@ jobs:
         run: |
           set -euo pipefail
           sh ci/scripts/test-render-deck.sh
+
+      - name: Site refresh against a stub generator, nothing pushed anywhere real
+        run: |
+          set -euo pipefail
+          sh ci/scripts/test-site-refresh.sh
