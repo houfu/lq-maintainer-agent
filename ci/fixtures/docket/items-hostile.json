@@ -1,0 +1,40 @@
+{
+ "items": [
+  {
+   "ref": "PR 301",
+   "kind": "pr",
+   "number": 301,
+   "type": "<b>ADR</b>",
+   "decision_asked": "<script>alert(1)</script> Accept \"ADR\" & <img src=x onerror=alert(2)>",
+   "document": "d",
+   "raised_by": "<i>maintainer</i>",
+   "labelled_on": "2026-12-10",
+   "ready": {
+    "header": true,
+    "status": true,
+    "owner": true,
+    "decision_sentence": true
+   },
+   "pre_read": "javascript:alert(3)",
+   "on_hold_for": null
+  },
+  {
+   "ref": "PR 302 <u>x</u>",
+   "kind": "pr",
+   "number": 302,
+   "type": "x",
+   "decision_asked": "ok",
+   "document": null,
+   "raised_by": "agent",
+   "labelled_on": "2026-12-11",
+   "ready": {
+    "header": true,
+    "status": true,
+    "owner": true,
+    "decision_sentence": true
+   },
+   "pre_read": "\"><script src=http://evil.example/x.js></script>",
+   "on_hold_for": "<link href=http://evil.example/c.css>"
+  }
+ ]
+}

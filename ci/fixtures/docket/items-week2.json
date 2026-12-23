@@ -1,0 +1,166 @@
+{
+ "items": [
+  {
+   "ref": "PR 101",
+   "kind": "pr",
+   "number": 101,
+   "type": "ADR",
+   "decision_asked": "Accept ADR 0201, which replaces part of ADR 0150",
+   "document": "docs/adr/0201-example.md",
+   "raised_by": "maintainer",
+   "labelled_on": "2026-12-10",
+   "ready": {
+    "header": true,
+    "status": true,
+    "owner": true,
+    "decision_sentence": true
+   },
+   "pre_read": "pre-reads/pr-101.md",
+   "on_hold_for": null
+  },
+  {
+   "ref": "PR 102",
+   "kind": "pr",
+   "number": 102,
+   "type": "ADR",
+   "decision_asked": "Merge ADR 0202 as adopted earlier, or reopen it",
+   "document": "docs/adr/0202-example.md",
+   "raised_by": "contributor",
+   "labelled_on": "2026-07-26",
+   "ready": {
+    "header": true,
+    "status": true,
+    "owner": true,
+    "decision_sentence": true
+   },
+   "pre_read": "pre-reads/pr-102.md",
+   "on_hold_for": null
+  },
+  {
+   "ref": "PR 103",
+   "kind": "pr",
+   "number": 103,
+   "type": "Governance",
+   "decision_asked": "Adopt one rule for publishing minutes",
+   "document": "GOVERNANCE.md",
+   "raised_by": "committee-member",
+   "labelled_on": "2026-10-13",
+   "ready": {
+    "header": true,
+    "status": true,
+    "owner": false,
+    "decision_sentence": true
+   },
+   "pre_read": null,
+   "on_hold_for": null
+  },
+  {
+   "ref": "Issue 104",
+   "kind": "issue",
+   "number": 104,
+   "type": "ADR status",
+   "decision_asked": "Record whether ADR 0150 was ratified",
+   "document": "docs/adr/0150-example.md",
+   "raised_by": "maintainer",
+   "labelled_on": "2026-10-13",
+   "ready": {
+    "header": true,
+    "status": true,
+    "owner": true,
+    "decision_sentence": true
+   },
+   "pre_read": "pre-reads/issue-104.md",
+   "on_hold_for": null
+  },
+  {
+   "ref": "Issue 105",
+   "kind": "issue",
+   "number": 105,
+   "type": "Mini-PRD",
+   "decision_asked": null,
+   "document": "docs/contribute/mini-prds/example.md",
+   "raised_by": "agent",
+   "labelled_on": "2026-12-20",
+   "ready": {
+    "header": true,
+    "status": true,
+    "owner": true,
+    "decision_sentence": false
+   },
+   "pre_read": null,
+   "on_hold_for": null
+  },
+  {
+   "ref": "PR 106",
+   "kind": "pr",
+   "number": 106,
+   "type": "ADR",
+   "decision_asked": "Accept ADR 0203 on supply-chain checks",
+   "document": "docs/adr/0203-example.md",
+   "raised_by": "contributor",
+   "labelled_on": "2026-11-30",
+   "ready": {
+    "header": true,
+    "status": true,
+    "owner": true,
+    "decision_sentence": true
+   },
+   "pre_read": "pre-reads/pr-106.md",
+   "on_hold_for": "a security reviewer's clearance"
+  },
+  {
+   "ref": "PR 107",
+   "kind": "pr",
+   "number": 107,
+   "type": "ADR",
+   "decision_asked": "Accept ADR 0204 on release naming",
+   "document": "docs/adr/0204-example.md",
+   "raised_by": "maintainer",
+   "labelled_on": "2026-12-15",
+   "ready": {
+    "header": true,
+    "status": true,
+    "owner": true,
+    "decision_sentence": true
+   },
+   "pre_read": "pre-reads/pr-107.md",
+   "on_hold_for": null
+  },
+  {
+   "ref": "PR 108",
+   "kind": "pr",
+   "number": 108,
+   "type": "ADR",
+   "decision_asked": "Accept ADR 0205 on a new review lane",
+   "document": "docs/adr/0205-example.md",
+   "raised_by": "committee-member",
+   "labelled_on": "2026-12-12",
+   "ready": {
+    "header": true,
+    "status": true,
+    "owner": true,
+    "decision_sentence": true
+   },
+   "pre_read": "pre-reads/pr-108.md",
+   "on_hold_for": null
+  },
+  {
+   "ref": "PR 109",
+   "kind": "pr",
+   "number": 109,
+   "type": "Governance",
+   "decision_asked": "Say what Accepted means",
+   "document": "GOVERNANCE.md",
+   "raised_by": "committee-member",
+   "labelled_on": "2026-12-27",
+   "ready": {
+    "header": true,
+    "status": true,
+    "owner": true,
+    "decision_sentence": true
+   },
+   "pre_read": "pre-reads/pr-109.md",
+   "on_hold_for": null
+  }
+ ]
+}

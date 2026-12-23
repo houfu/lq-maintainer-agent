@@ -20,6 +20,11 @@
 #                             (rules/adr-check.md AK-NN): header fields,
 #                             status words, numbers, the checks against the
 #                             pulled record, and the two templates.
+#   test-docket.sh            skills/triage/scripts/docket.sh: the docket page
+#                             and the record drafts; all item text escaped;
+#                             the page ranks and recommends nothing.
+#   test-record-chain.sh      the four tools chained, each on the real output
+#                             of the one before.
 #
 # NOTE — file location (§3.1): GitHub Actions only discovers workflows under
 # .github/workflows/. ci/ is the reviewed source of truth; a byte-identical
@@ -43,6 +48,10 @@ on:
       - "ci/fixtures/check-adr/**"
       - "templates/adr.md"
       - "templates/mini-prd.md"
+      - "skills/triage/scripts/docket.sh"
+      - "ci/scripts/test-docket.sh"
+      - "ci/scripts/test-record-chain.sh"
+      - "ci/fixtures/docket/**"
       - "ci/fixtures/pull-record/**"
       - "ci/fixtures/reconcile-record/**"
       - "ci/record-tools-test.yml"
@@ -86,3 +95,13 @@ jobs:
         run: |
           set -euo pipefail
           sh ci/scripts/test-check-adr.sh
+
+      - name: Run the docket tests
+        run: |
+          set -euo pipefail
+          sh ci/scripts/test-docket.sh
+
+      - name: Run the chained test (pull, reconcile, ADR check, docket)
+        run: |
+          set -euo pipefail
+          sh ci/scripts/test-record-chain.sh
