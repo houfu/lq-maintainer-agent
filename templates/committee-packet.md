@@ -79,7 +79,8 @@ in-chat to route.
   workflow-convention annotated forms (D-06; `rules/salvage.md` S-22
   credit). Every draft opens with the DA-01 watermark **verbatim**,
   carries only a placeholder number (`ADR-XXXX`), and is delivered
-  exclusively via this packet — the agent never commits, files,
+  via this packet (or, where a person asks, as a hand-over bundle of
+  kind `files`, D-07) — the agent never commits, files,
   numbers, or posts one (S-20, D-07), and no draft ever satisfies
   anchoring (`rules/anchoring.md` A-12).
 - **CP-09 — The agent's recommendation, labeled (E-23 as amended,

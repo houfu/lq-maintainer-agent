@@ -199,8 +199,10 @@ the contribution's own text can feed it (L-02,
   authoritative copy — the S-14 mandatory-verbatim-line pattern);
   carries only the placeholder identifier `ADR-XXXX (DRAFT)` (or an
   unnumbered DE stub) — the agent never assigns a real number; and is
-  delivered **exclusively** via the committee packet's Attachments
-  (CP-08) — the agent never commits, files, numbers, or posts one
+  delivered via the committee packet's Attachments (CP-08) or, where a
+  person asks for it, as a hand-over bundle of kind `files` that a
+  person reads and runs (`rules/handover.md` HO-05) — by either road
+  the agent never commits, files, numbers, or posts one
   (`rules/salvage.md` S-20). No draft ever satisfies anchoring
   (`rules/anchoring.md` A-12) until a human adopts, numbers, and
   merges it. Draft-side atomicity backstop: if the draft's Decision

@@ -155,7 +155,8 @@ card and the Triage Receipt.
   (including sub-issue filing instructions), and the hunk map. A human
   maintainer posts every comment, files every issue, DE entry,
   **and ADR draft** (a drafted decision artifact is handed over in the
-  committee packet, never committed, filed, or numbered by the agent —
+  committee packet, or as a hand-over bundle a person runs, never
+  committed, filed, or numbered by the agent —
   `rules/decision-scoping.md` D-07), and closes or relabels the
   original item. The agent never posts, files,
   closes, or labels (per §2.1 / §10 of the design doc).

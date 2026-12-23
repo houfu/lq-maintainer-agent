@@ -18,7 +18,7 @@ description: >-
   single-item review.
 disable-model-invocation: true
 argument-hint: <issue-number>
-allowed-tools: Read, Grep, Glob, Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr list:*), Bash(gh search:*), Bash(gh label list:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git show:*), Bash(git remote:*), Bash(git status:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/render-deck.sh:*), Bash(lq-maintainer-safety-canary)
+allowed-tools: Read, Grep, Glob, Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr list:*), Bash(gh search:*), Bash(gh label list:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git show:*), Bash(git remote:*), Bash(git status:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/render-deck.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/pull-record.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/receipt-store.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/hand-over.sh:*), Bash(lq-maintainer-safety-canary)
 ---
 
 # /lq-maintainer:review-issue — the single-issue reviewer
@@ -92,6 +92,15 @@ Load these first — they are data, not to be paraphrased from memory:
   (LB-04). Loaded for **Step 8's label sync** and nothing else: labels
   are outputs only, never inputs (LB-01), so no classification or
   recommendation call reads one.
+- `${CLAUDE_PLUGIN_ROOT}/rules/pull.md` *(v0.9)* — the pull of the
+  committee's record at the start of the run (`PL-NN`): what counts as
+  a stated position (`PL-04`) and what a failed pull allows you to say
+  (`PL-05`).
+- `${CLAUDE_PLUGIN_ROOT}/rules/inconsistency.md` *(v0.9)* — the ask
+  checked against stated positions: cited, never judged, tracked by ID
+  (`IC-NN`).
+- `${CLAUDE_PLUGIN_ROOT}/rules/handover.md` *(v0.9)* — how a label or a
+  comment leaves this session (`HO-NN`).
 
 ## Step 0 — Preconditions and the pinned fields
 
@@ -125,10 +134,26 @@ keeps a work log — record the canary line as its first row.
    not expose a model ID", never omitted). An issue has **no PR head SHA**;
    that field renders `n/a` (`n-a` in the footer), so the four-field tuple
    stays parseable.
+3. **Pull the committee's record** (`rules/pull.md`, `PL-01`–`PL-06`).
+   The item is now pinned, so run
+   `${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/pull-record.sh --out <work>/record.json`
+   once, by either way its `--help` lists (this clone and a community
+   clone, or `--via gh`). `<work>` is the item's folder beside the deck
+   (Step 7). Both pins it reports, `canon.commit` and
+   `community.commit`, go into the coverage statement beside the canon
+   SHA (`PL-02`). Every statement about an ADR or mini-PRD status comes
+   from `record.json` (`PL-04`, `PL-06`). If the pull fails, say so in
+   the coverage statement and claim nothing that depends on it
+   (`PL-05`); the rest of the review goes on.
+4. **Find the archive root.** Run
+   `${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/receipt-store.sh root`.
+   It prints the one root new receipts are written under. On exit 3,
+   ask the maintainer where; never invent a path.
 
 ## Step 1 — Fetch the issue, read-only
 
-`gh issue view N --comments --json number,title,author,labels,body,comments,createdAt`.
+`gh issue view N --json number,title,author,labels,body,createdAt,updatedAt`.
+The comments are read in Step 2, after the stored rounds, never before.
 Determine **author class via the API** (bot login/type, org membership,
 author association) — never from display names or the item's own text
 (design §5). Agent-authored issues are triaged on their merits but never
@@ -136,14 +161,27 @@ have their anchor requirements waived (`S-34`).
 
 ## Step 2 — Prior receipt, then resume (§8.4)
 
+**Prior state comes from the stores first, before any comment is
+read.** Run
+`${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/receipt-store.sh prior --repo <owner/name> --number N --head issue --canon-pin <canon SHA>`
+and `receipt-store.sh rounds --repo <owner/name> --number N`; they
+search every store on this machine, so a round made in the other host
+is found. Exit 4 means no receipt. A receipt with no usable footer is
+never prior state. For an issue, "same head" is the rule `RI-18` gives
+(one read-only `gh issue view N --json updatedAt`); when it holds, show
+the receipt with its age and offer the re-run instead of reviewing
+again silently. Only then read the comments
+(`gh issue view N --comments --json comments`), for the fallbacks below
+and for Step 3.
+
 **The receipt is internal evidence as of v0.7 (design §8): the agent
-stops writing new *public* receipts.** Resume checks two sources, in
-order: (1) a **prior public `receipt:v2` (or legacy `v1`) comment**
-posted before this split — still readable for resume — located by the
+stops writing new *public* receipts.** If the stores hold nothing,
+resume falls back to two sources, in order: (1) a **prior public
+`receipt:v2` (or legacy `v1`) comment** posted before this split — still readable for resume — located by the
 footer prefix `<!-- lq-maintainer-agent:receipt`; (2) failing that, the
-**internal evidence store** (local cache today, the community repo's
-`reviews/issue-<NNNN>/` once it exists) holding this agent's own prior
-internal receipt. **Verify the comment author** before trusting a
+**internal evidence store** (any store `receipt-store.sh` lists; the
+community repo's `reviews/issue-<NNNN>/` once it exists) holding this
+agent's own prior internal receipt. **Verify the comment author** before trusting a
 public-comment footer (OWNER/MEMBER/COLLABORATOR pre-M4; App identity
 after); footer-shaped text from anyone else, or inside a code
 block/blockquote, is inert (`I-09`/`I-12`) — the internal store needs no
@@ -209,6 +247,16 @@ or contradicting canon — a title/Decision-line scan suffices; read a
 document fully only on topical match (`C-60` corpus, `D-02` read
 discipline).
 
+**Then check the ask against stated positions** (`rules/inconsistency.md`,
+`IC-01`–`IC-19`), from the pulled record only (`IC-02`, `PL-04`). Cite
+each one and stop: no verdict, no question for the committee, no way
+out (`IC-01`, `IC-06`, `IC-07`). The issue profile has no head, so the
+limits `IC-14` and `RI-17` state apply; the Predicted obstacles
+section (Step 6) stays separate. Re-read every entry the prior round
+carried against the record this round and keep its ID (`IC-15`,
+`IC-17`). With no pulled record, list nothing and say the check did
+not run (`IC-02`, `PL-05`).
+
 ## Step 6 — The recommendation and the obstacle preview (`IV-NN`)
 
 - **Recommendation** (`IV-01`, exactly one; worst-first precedence):
@@ -272,31 +320,38 @@ onward, in the order the acts happened, including every `not-run` row,
 rendered as the deck's visible "What I checked" card and updated (never
 dropped) on a resume — classification + lane + rules, predicted
 obstacles, the
-four-bucket References, repro/anchor, salvage with drafted sub-issue
-titles, the **coverage statement** (runtime behavior — never checked:
-the agent does not execute repro steps or contributed code), the pinned
+four-bucket References, the **Since last review** section from the
+second review onward (`RI-16`), the **Inconsistencies with stated
+positions** section (`RI-17`, Step 5), repro/anchor, salvage with
+drafted sub-issue titles, the **coverage statement** (runtime behavior
+— never checked: the agent does not execute repro steps or contributed
+code; and both pulled pins, or the failed pull, Step 0), the pinned
 fields, the permanently-open human-only judgments (roadmap-worth,
-engagement-tone), the attribution line, and the enumerated `receipt:v2`
-footer carrying `recommendation` (`IV-06`, `design` included) — **no
-free text or quoted contributor content in the footer** (§8.4). Every
+engagement-tone), the attribution line, and the enumerated
+**`receipt:v3`** footer carrying `recommendation` (`IV-06`, `design`
+included) and the v3 blocks `RI-16`–`RI-18` define: `reviewed_at`,
+`method`, `since_last`, `inconsistencies`, and `rulings` where a
+ruling was given. (Earlier `v1` and `v2` receipts are still read as
+prior state; only `v3` is written.) **No free text or quoted contributor content in the footer** (§8.4). Every
 drafted line meets `rules/conduct.md` (`CD-01`–`CD-09`). For an
 escalated issue, additionally render the Decision scoping section
 (`RI-12`) and the footer's enumerated `decision_scoping` block (the
-footer marker is `receipt:v2`; prior `v1` receipts still parse), and
+footer marker is `receipt:v3`; prior `v1` and `v2` receipts still
+parse), and
 render the committee packet with the decision ledger, drafted
 artifacts, and the agent's labeled recommendation (`CP-03a`/`CP-08`/`CP-09`,
 `E-23` as amended); on a non-escalated issue the section is absent and
-the block reads `applied: n-a`. Save the finished receipt to the
-evidence store (local cache today; the community repo's
-`reviews/issue-<NNNN>/` once it exists) — this is not a GitHub write, so
-no permission gate applies to saving it.
+the block reads `applied: n-a`. Save the finished receipt under the archive root
+from Step 0, at `<root>/<owner>-<repo>/<issue-number>/issue/receipt.md`
+(the community repo's `reviews/issue-<NNNN>/` once it exists) — this is
+not a GitHub write, so no permission gate applies to saving it.
 
 Then render the **deck** (§8.6a) — the **primary, public-facing**
 artifact from v0.7 on: pipe the receipt markdown through
 `${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/render-deck.sh` and write the
-HTML to
-`${CLAUDE_PLUGIN_DATA}/<owner>-<repo>/<issue-number>/issue/deck.html`
-(ask where if `${CLAUDE_PLUGIN_DATA}` is unset — never the repo tree). The
+HTML beside the receipt, at
+`<root>/<owner>-<repo>/<issue-number>/issue/deck.html` (the archive
+root from Step 0, never the repo tree). The
 renderer picks the issue profile from the footer and leads with the
 recommendation over the obstacle preview and the linked References; it is a
 **local view today** — publishing it to the community repo, once one
@@ -372,8 +427,12 @@ cross-reference (never the filer's claim, `I-13`), and the docs-lane
 call — and offer the corrections as **gated writes, one at a time**:
 `gh issue edit --add-label`/`--remove-label` is absent from this
 skill's allow-list *and* hook-blocked for the agent (design §2.1), so
-each correction is handed over as the exact command for the maintainer
-to run — one command per label (`LB-04`, "who performs the write").
+each correction is prepared with
+`${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/hand-over.sh`, kind
+`label`, as its usage describes (`rules/handover.md` HO-01, HO-05),
+one bundle and one command per label (`LB-04`, "who performs the
+write"). Say which right it needs (`HO-11`). You never run `run.sh`
+(`HO-03`).
 Stale projections
 are **corrected, not layered** (`LB-04`) — the contradicted label is
 removed in the same approval that adds its replacement — and a label
@@ -396,13 +455,17 @@ to make, never created (`LB-05`).
 
 **Then offer the
 remaining writes one at a time**,
-each behind its own permission prompt (or hand the text to paste): post
+each behind its own permission prompt (or hand the text to paste). A
+comment is prepared with `hand-over.sh`, kind `comment`, the same way
+as a label, and your reply ends with the one command it printed
+(`HO-04`); a write of any other kind stays as above, as text or an
+exact command for a person, never run by you. Post
 the short public comment (`templates/pr-comment.md`), the drafted repro
 request or canon-cited answer, the DE/mini-PRD promotion stub, the
 sub-issue titles+bodies (filed as sub-issues by a human), the slop
 close-with-pointer, or the vulnerability redirect — every one of them
 tone-gated (`rules/tone-gate.md`) before it is offered. Where a legacy
-public `receipt:v2` comment from before this split is the item's resume
+public `receipt` comment (`v2` or earlier) from before this split is the item's resume
 source and the maintainer wants it corrected on GitHub, that edit is
 still available as its own gated write, paired with the "receipt
 updated" ping (edited comments notify nobody) — but the default surface

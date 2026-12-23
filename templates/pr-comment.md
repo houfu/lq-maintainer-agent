@@ -20,9 +20,10 @@ still one individually approved human write.
 
 One template, two profiles (PR and issue) — the outcome vocabulary
 differs (`rules/tiers.md` TR-05 for PRs; `rules/issues.md` IV-01 for
-issues), everything else is shared. Prior `receipt:v2` public comments
-(pre-v0.7) remain readable for resume (I-09 author verification
-unchanged); this template is what the agent drafts going forward.
+issues), everything else is shared. Prior public receipt comments
+(pre-v0.7, footer v1 or v2) remain readable for resume (I-09 author
+verification unchanged); this template is what the agent drafts going
+forward, and the internal receipt it writes now carries footer v3.
 
 ## Field rules
 
@@ -147,6 +148,16 @@ unchanged); this template is what the agent drafts going forward.
   as to every other, and it passes the tone gate (PC-07) with the rest
   of the draft.
 
+- **PC-12 — Which head was reviewed (v0.9), one short line.** A PR
+  comment carries one line stating the head the review read: "Reviewed
+  at `<short head>`." where the short head is the first seven characters
+  of the head SHA the receipt pins. Plain text, no link and no record
+  page. An in-place update (PC-09) changes it to the head the update
+  reviewed. The issue profile has no head and omits the line. The
+  PC-08a carve-out carries it too: it is omitted there, since that
+  comment is the generic line plus attribution only. It counts toward
+  PC-10's length.
+
 ## Template
 
 ```markdown
@@ -159,6 +170,8 @@ thing done, named.>
 
 <PC-03: the one next step, and who owns it — "over to you: <ask>" or
 "nothing needed from you — this is on us now.">
+
+<PC-12, PR profile only: Reviewed at `<short head>`.>
 
 <if PC-04 applies: The record of this review, if you're curious: <site>/<pr|issue>-<number>/>
 

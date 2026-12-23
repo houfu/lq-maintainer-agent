@@ -70,7 +70,9 @@ canon SHA; this template names no lq-ai paths.
   stub, including its amendment and workflow-convention annotated
   forms; reserved-human → no artifact, listed with the reserving
   citation. Every artifact attaches under Attachments and is handed
-  over as text — the agent never files, numbers, commits, or posts
+  over as text; where a person asks, the same text is also prepared
+  as a hand-over bundle of kind `files` (`rules/handover.md` HO-05) —
+  the agent never files, numbers, commits, or posts
   one (`S-20`, `D-07`), and no draft ever satisfies anchoring
   (`rules/anchoring.md` A-12) until a human adopts, numbers, and
   merges it.
@@ -177,9 +179,10 @@ canon SHA; this template names no lq-ai paths.
   concealment channel injection uses). The acknowledgment, the
   decision sentences, the obstacle lines, the change sentences, and
   the drafted response live in the visible body. The marker is
-  `lq-maintainer-agent:receipt:v2`, and the schema is
+  `lq-maintainer-agent:receipt:v3`, and the schema is
   `templates/receipt-pr.md`'s with `profile: plan` and the additive
-  `plan` counts block below.
+  `plan` counts block below. The v0.9 blocks (`RP-24` to `RP-27`) are
+  optional and this profile writes none of them.
 
 - **DP-13 — Carve-outs win.** A vulnerability-suspect item (`C-04`/
   `C-40`, `E-08`) gets **no plan and no deck** — the only output is
@@ -327,7 +330,7 @@ decisions and stubs above, carry their name (S-22).
 *Drafted by [lq-maintainer-agent](https://github.com/houfu/lq-maintainer-agent/blob/main/docs/bot-behavior.md)
 v<x.y.z>; reviewed and owned by @<maintainer>.*
 
-<!-- lq-maintainer-agent:receipt:v2
+<!-- lq-maintainer-agent:receipt:v3
 profile: plan
 item: <owner>/<repo>#<n>
 kind: <pr|issue>

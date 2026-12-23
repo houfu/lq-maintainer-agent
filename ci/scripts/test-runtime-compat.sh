@@ -79,6 +79,20 @@ def main():
            "%s: allowed-tools grants the canary" % name)
         ok(not WRITE_GRANTS.search(tools),
            "%s: allowed-tools grants no GitHub write" % name)
+        # Verbs the safety hook blocks on the review floor, hard-coded from
+        # settings/hooks/block-writes.sh (RISKY_WORDS, GH_ALLOWED and the
+        # human-only invariants). No allowed-tools entry may grant one, and
+        # none may grant git push. hand-over.sh prepares a write; it never
+        # performs one, so it is not in this list.
+        ok(not re.search(
+            r"Bash\(gh [^)]*\b(merge|review|close|approve|checkout|delete|"
+            r"edit|ready|create|lock|transfer|reopen|develop|api)\b|"
+            r"Bash\(git (push|send-pack)", tools),
+           "%s: allowed-tools names no gh write verb and no git push" % name)
+        for script in re.findall(
+                r"Bash\(\$\{CLAUDE_PLUGIN_ROOT\}/skills/triage/scripts/([^\s:)]+)[^:)]*:\*\)", tools):
+            ok(os.path.exists(os.path.join("skills", "triage", "scripts", script)),
+               "%s: allowed-tools script %s exists" % (name, script))
         uat = re.findall(r"Bash\([^)]*uat-run\.sh([^)]*)\)", tools)
         ok(all(g.strip().startswith("--plan") for g in uat),
            "%s: allowed-tools grants uat-run.sh only in --plan form (a real run is gated)" % name)

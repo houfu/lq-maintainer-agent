@@ -101,7 +101,13 @@ it protected does not run on that host.
   takes (`MS-10`). The maintainer runs it or does not. Never attempt a
   gated write in `hand-over` mode to see whether it passes, never
   rephrase one after a hand-over block, and record each hand-over in
-  the work log with the result `n-a`. Everything the §2.1 hook blocks
+  the work log with the result `n-a`. From v0.9 a write that is one of
+  the four kinds `rules/handover.md` HO-05 names (a branch and pull
+  request, drafted files and a pull request, one label, one comment) is
+  prepared with `hand-over.sh` in **both** modes (`HO-01`) and run by a
+  person; the prompt road stays for the gated writes that script does
+  not cover (an edit of the agent's own earlier comment, a
+  line-anchored review comment). Everything the §2.1 hook blocks
   outright stays blocked in both modes.
 
 - **RT-09 — Two floors: a review run is always armed, and the coder

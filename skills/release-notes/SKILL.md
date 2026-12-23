@@ -16,7 +16,7 @@ description: >-
   /lq-maintainer:review-pr or /lq-maintainer:review-issue.
 disable-model-invocation: true
 argument-hint: "[<ref>..<ref>]"
-allowed-tools: Read, Grep, Glob, Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh release list:*), Bash(gh release view:*), Bash(gh search:*), Bash(git remote:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git show:*), Bash(git tag --list:*), Bash(git describe:*), Bash(git status:*), Bash(lq-maintainer-safety-canary)
+allowed-tools: Read, Grep, Glob, Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh release list:*), Bash(gh release view:*), Bash(gh search:*), Bash(git remote:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git show:*), Bash(git tag --list:*), Bash(git describe:*), Bash(git status:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/receipt-store.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/hand-over.sh:*), Bash(lq-maintainer-safety-canary)
 ---
 
 # /lq-maintainer:release-notes — the release narrative
@@ -162,8 +162,11 @@ widen the range on your own initiative.
   distinguish a GET from a write): every `gh api` call goes through
   its own permission prompt.
 - **This agent's internal evidence store** — the per-item receipt
-  written by triage or the review skills (local cache today, the
-  community repo's `reviews/<pr|issue>-NNNN/` once it exists). Read
+  written by triage or the review skills, found with
+  `${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/receipt-store.sh`
+  (`rounds` or `prior`, as its usage describes, across every store on
+  this machine; the community repo's `reviews/<pr|issue>-NNNN/` is
+  another source once it exists). Read
   the **enumerated footer fields only**: `category`, `outcome`,
   `undo`, `labels_synced`, and the BC-01 breaking flag. That
   enumerated set is exactly what a narrative needs; the free-text
@@ -291,11 +294,18 @@ not a GitHub write and needs no permission prompt.
    individually if it is ever attempted. `--draft` is deliberate: it
    lands the narrative in GitHub's own draft state for one more read
    before publication.
-3. **Tagging is the maintainer's own act.** Pushing a tag is a push,
+3. **A release branch ready to push** and open as a pull request is
+   prepared with `${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/hand-over.sh
+   --kind branch`, as its usage describes (`rules/handover.md` HO-01,
+   HO-05). You never run the bundle's `run.sh` (HO-03). The reply ends
+   with the printed command and says it needs write access on lq-ai
+   (HO-04, HO-11). Every other write here stays as described in this
+   step.
+4. **Tagging is the maintainer's own act.** Pushing a tag is a push,
    hook-blocked for the agent (§2.1); creating one locally is *not*
    hook-blocked, and no tag-writing form is on this skill's allow-list,
    so an attempt would prompt — do not make it. Say which tag the
    invocation expects; never create it and never offer to.
-4. Never batch the writes, never treat approval of one as approval of
+5. Never batch the writes, never treat approval of one as approval of
    the next, and never publish anything unprompted. The deliverable of
    this skill is a file and a conversation — not a release.
