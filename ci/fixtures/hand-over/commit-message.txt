@@ -1,0 +1,3 @@
+docs: add ADR 0101 and a decision-log row
+
+Both files are drafts for review.

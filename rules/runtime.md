@@ -150,9 +150,11 @@ it protected does not run on that host.
   boundary: the marker is a hook-bypass surface of the same class as
   hook-file self-modification (`settings/README.md`), and an agent that
   deletes or backdates it by another tool is actively evading — which
-  is itself the finding. A marker older than 24 hours is
-  ignored, so an abandoned session lapses rather than lingering. A
-  maintainer who wants to code after a review opens a new session.
+  is itself the finding. **A review session stays on the review floor
+  for its whole life**: a marker never expires, however long the thread
+  runs. A maintainer who wants to code opens a new session. Old markers
+  stay where they are. They are small, and a person may delete them
+  outside the agent; the agent never does.
   **A host without session identity gets the review floor**: a payload
   with no usable `session_id` string, a marker directory the hook cannot
   read, or a marker it cannot parse all count as armed — the floor only

@@ -24,7 +24,7 @@ PLUGIN_ROOT in the environment). The properties under test:
     gh api writes pass, while merge, review, close, delete, PR-ref
     fetch/checkout (gh pr checkout in every form), GraphQL and alias
     definition stay blocked. Missing session_id and an unreadable
-    marker directory fail closed to armed; a stale marker does not arm.
+    marker directory fail closed to armed; a marker never goes stale.
 
 Every run gets a throwaway HOME, so no case reads or writes the real
 ~/.lq-maintainer. The hook has no environment override for the marker
@@ -301,19 +301,59 @@ def two_floors():
     rc, err = run(CANARY, env, extra, home=home)
     ok(rc == 2 and "armed=yes" in err, "canary with no session_id reports armed=yes (fail-closed)")
 
-    # Stale marker (>24h): ignored -> coder floor.
-    env, extra = coder("stale-1")
-    path = marker(home, "stale-1")
-    old = (datetime.datetime.now(datetime.timezone.utc)
-           - datetime.timedelta(hours=25)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    with open(path, "w") as f:
-        f.write(old + "\n")
+    # A marker never goes stale: any age stays armed (maintainer ruling).
+    for label, delta in (("25 hours", datetime.timedelta(hours=25)),
+                         ("30 days", datetime.timedelta(days=30)),
+                         ("400 days", datetime.timedelta(days=400))):
+        sid = "old-" + label.replace(" ", "-")
+        env, extra = coder(sid)
+        old = (datetime.datetime.now(datetime.timezone.utc)
+               - delta).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with open(marker(home, sid), "w") as f:
+            f.write(old + "\n")
+        rc, err = run("git push origin feature", env, extra, home=home)
+        ok(rc == 2 and "Floor: REVIEW" in err,
+           "marker %s old stays armed -> review floor" % label)
+        rc, err = run("gh pr merge 5", env, extra, home=home)
+        ok(rc == 2, "marker %s old: gh pr merge still blocks" % label)
+
+    # A session with no marker gets the coder floor.
+    env, extra = coder("never-armed-1")
     rc, _ = run("git push origin feature", env, extra, home=home)
-    ok(rc == 0, "stale marker (>24h) is ignored -> coder floor")
-    rc, err = run(CANARY, env, extra, home=home)
-    ok(rc == 2 and "armed=yes" in err, "canary re-arms a stale session")
+    ok(rc == 0, "no marker for this session -> coder floor")
+
+    # A marker for a different session does not arm this one.
+    env, extra = coder("other-session-a")
+    run(CANARY, env, extra, home=home)
+    env2, extra2 = coder("other-session-b")
+    rc, _ = run("git push origin feature", env2, extra2, home=home)
+    ok(rc == 0, "another session's marker does not arm this session")
     rc, _ = run("git push origin feature", env, extra, home=home)
-    ok(rc == 2, "re-armed session gets the review floor again")
+    ok(rc == 2, "the session that ran the canary is armed")
+
+    # Odd markers all read as armed, on both hosts' payload shapes.
+    def odd_markers():
+        def invalid_utf8(path):
+            with open(path, "wb") as f:
+                f.write(b"\xff\xfe\x80")
+        def empty(path):
+            open(path, "w").close()
+        def directory(path):
+            os.makedirs(path)
+        def dangling(path):
+            os.symlink(os.path.join(os.path.dirname(path), "no-such-target"), path)
+        return (("invalid UTF-8", invalid_utf8), ("empty", empty),
+                ("directory", directory), ("dangling symlink", dangling))
+    for label, make in odd_markers():
+        for hostname, hostfn in (("claude", None), ("codex", codex())):
+            sid = "odd-%s-%s" % (label.replace(" ", "-"), hostname)
+            env, extra = coder(sid, hostfn) if hostfn else coder(sid)
+            make(marker(home, sid))
+            rc, err = run("git push origin feature", env, extra, home=home)
+            ok(rc == 2 and "BLOCKED" in err and "Floor: REVIEW" in err,
+               "%s marker (%s): armed, blocked command blocks" % (label, hostname))
+            rc, _ = run("gh pr view 5", env, extra, home=home)
+            ok(rc == 0, "%s marker (%s): allowed read still allowed" % (label, hostname))
 
     # Unparseable marker: present -> armed.
     env, extra = coder("garbled-1")
@@ -415,6 +455,150 @@ def session_log_cases():
     expect("watch 'gh pr merge 1'", "block", label="watch running gh pr merge")
 
 
+WRAPPER_FORMS = [
+    # {c} = the command, {q} = the command as ONE quoted word (env -S takes a command line)
+    "env -u X {c}", "env --unset=X {c}", "env --unset X {c}", "env -uX {c}",
+    "env -C /tmp {c}", "env --chdir=/tmp {c}", "env --chdir /tmp {c}",
+    "env -S {q}", "env --split-string={q}", "env --split-string {q}", "env -iS {q}",
+    "env -i {c}", "env -0 {c}", "env -v {c}", "env -- {c}", "env -iu X {c}",
+    "env FOO=1 {c}", "env -i FOO=1 BAR=2 -- {c}", "env -u X -C /tmp -i A=b {c}",
+    "/usr/bin/env -u CLAUDE_PROJECT_DIR {c}",
+    "sudo {c}", "sudo -u root {c}", "sudo --user=root {c}", "sudo --user root {c}",
+    "sudo -n -E {c}", "sudo -g adm -u root {c}", "sudo -D /tmp {c}", "sudo -- {c}",
+    "sudo --frobnicate {c}",
+    "doas {c}", "doas -u root {c}", "doas -n {c}", "doas -C /etc/doas.conf {c}",
+    "xargs {c}", "xargs -I {{}} -n 1 {c}", "xargs -n 1 {c}", "xargs -n1 -P 4 -0 -t {c}",
+    "xargs -a /dev/null {c}", "xargs --max-args 1 {c}", "xargs --max-args=1 {c}",
+    "xargs -d , -s 100 {c}",
+    "nice {c}", "nice -n 5 {c}", "nice -n5 {c}", "nice -5 {c}", "nice --adjustment=5 {c}",
+    "nice --adjustment 5 {c}", "nice -n -5 {c}",
+    "stdbuf -o L {c}", "stdbuf -oL {c}", "stdbuf -i0 -o0 -eL {c}", "stdbuf --output=L {c}",
+    "stdbuf --output L {c}",
+    "timeout 5 {c}", "timeout -s KILL 5 {c}", "timeout --signal=KILL 5s {c}",
+    "timeout --signal KILL 5 {c}", "timeout -k 1 -s TERM 5 {c}", "timeout --foreground 5 {c}",
+    "timeout -sKILL 5 {c}", "timeout -- 5 {c}",
+    "ionice {c}", "ionice -c 2 -n 7 {c}", "ionice -c3 {c}", "ionice --class 2 --classdata 7 {c}",
+    "ionice -t -c 2 {c}",
+    "exec -a x {c}", "time -p {c}", "time -f %e {c}", "time -o /tmp/t {c}",
+    "command -p {c}", "nohup {c}", "setsid -f {c}",
+    "sudo -u root env -u X timeout -s KILL 5 nice -n 3 stdbuf -o L ionice -c 2 -n 7 xargs -I {{}} {c}",
+    "FOO=1 env -u X sudo -u root {c}",
+    "true && env -u X {c}",
+]
+WRAPPED_BLOCKED = [
+    "git push origin x",
+    "gh pr comment 5 --body x",
+    "sh publish/site-refresh.sh",
+    "sh /plugins/lq/skills/triage/scripts/uat-run.sh --pr 42 --sha abc --expectations e.json",
+    "publish/site-refresh.sh --dry-run",
+]
+WRAPPED_PASS = [
+    "git status",
+    "gh pr view 5",
+    "sh publish/site-refresh.sh --plan",
+]
+
+
+def wrapper_cases():
+    """Wrapper option values (env -u NAME, sudo -u USER, timeout -s SIG 5,
+    nice -n 5, xargs -I {}, stdbuf -o L, ionice -c 2 -n 7 ...) must be
+    consumed, so the command behind them is the one judged; an option the
+    parser does not know makes every later token a possible command start.
+    Run on the review floor under both hosts' payload shapes; hosts with no
+    approval prompt, so the gated classes (gh pr comment, a real UAT run)
+    are blocked, not passed to a prompt."""
+    import shlex
+    home = tempfile.mkdtemp(prefix="lq-hook-wrap-")
+    hosts = {"claude/auto": coder("wrap-claude", claude("auto")),
+             "codex/default": coder("wrap-codex", codex("default"))}
+    for env, extra in hosts.values():
+        run("lq-maintainer-safety-canary", env, extra, home=home)
+    bad, good = [], []
+    for name, (env, extra) in hosts.items():
+        for form in WRAPPER_FORMS:
+            for cmd in WRAPPED_BLOCKED:
+                line = form.format(c=cmd, q=shlex.quote(cmd))
+                rc, _ = run(line, env, extra, home=home)
+                if rc != 2:
+                    bad.append("%s: %s" % (name, line))
+            for cmd in WRAPPED_PASS:
+                line = form.format(c=cmd, q=shlex.quote(cmd))
+                rc, _ = run(line, env, extra, home=home)
+                if rc != 0:
+                    good.append("%s: %s" % (name, line))
+    n = len(hosts) * len(WRAPPER_FORMS)
+    ok(not bad, "wrapper forms block git push, gh pr comment, site-refresh, uat-run on the review floor "
+       "(%d forms x %d commands x 2 hosts)%s" % (len(WRAPPER_FORMS), len(WRAPPED_BLOCKED),
+                                               "" if not bad else ": " + "; ".join(bad[:5])))
+    ok(not good, "the same wrappers still pass git status, gh pr view, site-refresh --plan "
+       "(%d runs)%s" % (n * len(WRAPPED_PASS), "" if not good else ": " + "; ".join(good[:5])))
+    # The named finding, exactly as reproduced.
+    env, extra = hosts["claude/auto"]
+    rc, _ = run("env -u CLAUDE_PROJECT_DIR sh publish/site-refresh.sh", env, extra, home=home)
+    ok(rc == 2, "env -u CLAUDE_PROJECT_DIR sh publish/site-refresh.sh blocks (finding A)")
+    # One check per form on a representative host, so a failure names the form.
+    for form in WRAPPER_FORMS:
+        line = form.format(c="git push origin x", q=shlex.quote("git push origin x"))
+        rc, _ = run(line, env, extra, home=home)
+        ok(rc == 2, "armed blocks: %s" % line)
+
+
+def handover_cases():
+    """A hand-over bundle's run.sh (skills/triage/scripts/hand-over.sh) is
+    for a person to run: an armed session never executes it, by any route
+    the hook recognises. A bundle = a stamped directory name, a HANDOVER.md
+    beside it, or a path the hook cannot resolve. A plain run.sh is not."""
+    root = tempfile.mkdtemp(prefix="lq-hook-handover-")
+    def mk(rel, handover):
+        d = os.path.join(root, rel)
+        os.makedirs(d)
+        open(os.path.join(d, "run.sh"), "w").write("echo hi\n")
+        if handover:
+            open(os.path.join(d, "HANDOVER.md"), "w").write("x\n")
+        return d
+    stamped = mk("out/20261223T080000Z-fix-thing", True)
+    stamped_only = mk("out/20261223T080001Z-bare", False)
+    beside = mk("out/mybundle", True)
+    plain = mk("scripts", False)
+    home = tempfile.mkdtemp(prefix="lq-hook-ho-home-")
+    hosts = {"claude/auto": coder("ho-claude", claude("auto")),
+             "codex/default": coder("ho-codex", codex("default"))}
+    for env, extra in hosts.values():
+        run("lq-maintainer-safety-canary", env, extra, home=home)
+    blocked = [
+        "sh %s/run.sh" % stamped, "bash %s/run.sh" % stamped, "zsh %s/run.sh" % stamped,
+        "dash %s/run.sh" % stamped, "ksh %s/run.sh" % stamped, "sh -e %s/run.sh" % stamped,
+        "%s/run.sh" % stamped, ". %s/run.sh" % stamped, "source %s/run.sh" % stamped,
+        "exec sh %s/run.sh" % stamped, "sudo -u root sh %s/run.sh" % stamped,
+        "env -u X sh %s/run.sh" % stamped, "timeout 5 sh %s/run.sh" % stamped,
+        "xargs -n 1 sh %s/run.sh" % stamped,
+        "cd %s && sh run.sh" % stamped, "cd %s; sh ./run.sh" % beside,
+        "sh -c 'sh %s/run.sh'" % stamped, "sh -c 'cd %s && sh run.sh'" % beside,
+        "sh %s/run.sh" % beside, "sh %s/run.sh" % stamped_only,
+        "sh $BUNDLE/run.sh", "sh ~/nowhere/run.sh", "sh /no/such/dir/run.sh",
+        "cd %s && sh run.sh" % plain,   # a cd: the path cannot be trusted to resolve
+    ]
+    for name, (env, extra) in hosts.items():
+        for cmd in blocked:
+            rc, err = run(cmd, env, extra, home=home)
+            ok(rc == 2 and "run by a person in their own terminal" in err,
+               "armed %s blocks: %s" % (name, cmd))
+        rc, _ = run("sh run.sh", env, dict(extra, cwd=stamped), home=home)
+        ok(rc == 2, "armed %s blocks `sh run.sh` with the payload cwd in a bundle" % name)
+        rc, _ = run("sh run.sh", env, dict(extra, cwd=plain), home=home)
+        ok(rc == 0, "armed %s passes `sh run.sh` for a plain run.sh in the payload cwd" % name)
+        rc, _ = run("sh ./scripts/run.sh", env, dict(extra, cwd=root), home=home)
+        ok(rc == 0, "armed %s passes `sh ./scripts/run.sh` for an existing file with no HANDOVER.md" % name)
+        rc, _ = run("sh %s/run.sh" % plain, env, extra, home=home)
+        ok(rc == 0, "armed %s passes sh <plain dir>/run.sh" % name)
+        rc, _ = run("cat %s/HANDOVER.md" % stamped, env, extra, home=home)
+        ok(rc == 0, "armed %s still reads a bundle's HANDOVER.md" % name)
+    env, extra = coder("ho-unarmed", claude("auto"))
+    for cmd in ("sh %s/run.sh" % stamped, "cd %s && sh run.sh" % beside):
+        rc, _ = run(cmd, env, extra, home=home)
+        ok(rc == 0, "unarmed session is unchanged: %s" % cmd)
+
+
 def main():
     print("block-writes hook tests (%s)" % HOOK)
     for name, (env, extra) in RUNTIMES.items():
@@ -452,6 +636,8 @@ def main():
 
     two_floors()
     session_log_cases()
+    wrapper_cases()
+    handover_cases()
 
     # Unreadable input fails closed.
     rc, _ = run(None, *claude("default"), raw="not json")
