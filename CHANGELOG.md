@@ -153,6 +153,50 @@ and nothing recorded when a review ran or how.
 
 The skills still write v2 until the wiring change later in this series.
 
+### The review record — open by default, held for security, never the maintainer's words
+
+`rules/publishing.md` PB-03, PB-08 (changed), PB-16..PB-18 (new);
+`templates/public-header.md` PH-04 (changed); `templates/for-agents.md`.
+Nothing is published by this change: the generator builds a local
+folder, and the refresh still ships with `PUBLISH=no`.
+
+- The generator publishes open items as well as merged and closed ones
+  (`--select all` is the default). An open item carries one neutral
+  line saying the review is advice and the decision has not been made.
+- A security hold runs first. An item is held when its review tripped a
+  security trigger, when a finding is tagged as one, when the item
+  carries a security label, or when its labels could not be read. A
+  maintainer clears a hold by item in a clearance file
+  (`--clearance`); the page then says a maintainer cleared it, never
+  who or why.
+- An item's page has three sections: what the agent advised, round by
+  round; what GitHub shows today; and what the committee's record says
+  (`--record`, from `pull-record.sh`). The site no longer shows a
+  maintainer's recorded decision in any form. Decisions are made and
+  recorded on GitHub.
+- Publishing only adds. With `--keep-from`, an item or round that is
+  already published stays as it is, and `publish/site-refresh.sh`
+  stops, pushing nothing, when a build would lose one or when the Pages
+  branch has moved since it was read.
+- `--counts` prints what was published, held, refused and kept, as
+  numbers. `--open-items` lists open items that have no record yet.
+- One malformed receipt no longer stops a run; it is refused with a
+  counted reason and the run goes on.
+- `publish/site-refresh.sh` reads one more store, the archive root, and
+  gains `--dry-run` and `--plan`. Tests: `ci/scripts/test-publish-site.sh`
+  (extended) and `ci/scripts/test-site-refresh.sh` (new), both in
+  `publish-site-test`.
+- Safety fields are read after their spelling is normalised, and a
+  footer whose safety fields cannot be read is refused, never published.
+  Labels that were not read hold the item. A ruling given on the command
+  line covers the rounds that exist on the day of the run. One function
+  decides what is a local `/home` or `/root` path for both the sanitizer
+  and the scan. A maintainer's words are dropped at every heading level,
+  as a bold lead-in and as a footer key. An unreadable receipt refuses
+  its item and the run goes on. `--plan` and `--dry-run` write nothing.
+- `publish/site-refresh.sh` also refuses when a Claude Code or Codex
+  process is an ancestor of its shell, whatever the environment says.
+
 ## [0.8.0] — 2026-11-09
 
 Four strands, one design delta

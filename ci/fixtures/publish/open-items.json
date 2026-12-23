@@ -1,0 +1,7 @@
+{"items": [
+  {"number": 9001, "kind": "pr", "title": "Fixture reviewed item", "labels": []},
+  {"number": 9101, "kind": "pr", "title": "Fixture title A", "labels": []},
+  {"number": 9102, "kind": "pr", "title": "Fixture title B", "labels": []},
+  {"number": 9103, "kind": "pr", "title": "Fixture title C", "labels": []},
+  {"number": 9104, "kind": "pr", "title": "Fixture labelled item", "labels": ["security"]}
+]}

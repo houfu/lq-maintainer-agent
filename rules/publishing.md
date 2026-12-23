@@ -33,9 +33,10 @@ happens.
 - **PB-01 — The publisher is a whitelist.** From a cache directory
   (`${CLAUDE_PLUGIN_DATA}/<repo>/<number>/<head-sha>/`) the publisher
   reads exactly one file: `receipt.md`, including its
-  `lq-maintainer-agent:receipt:v2` footer — plus that file's
-  modification time, used only as the approximate date of the review
-  and labelled as such. The published deck is **re-rendered** from the
+  `lq-maintainer-agent:receipt:v1`, `v2` or `v3` footer — plus that
+  file's modification time, used as the date of a round **only when the
+  footer carries no `reviewed_at`**, and then labelled "time taken from
+  the file". The published deck is **re-rendered** from the
   sanitized receipt through `render-deck.sh`, never copied from the
   cache, so it is reproducible from what is published. `committee-packet.md`,
   `report.md`, `findings-*.md`, `operator.json`, `permission-*.json`,
@@ -48,19 +49,51 @@ happens.
   `vuln-suspect` in `burden.blockers` (`C-40`), or `held: true` (a
   contributor asked for human-only handling) is refused: the publisher
   exits non-zero for that item and writes nothing. These are the
-  carve-outs of `RP-13` and `PC-08a`, enforced mechanically. No flag
-  overrides a refusal.
-- **PB-03 — Held until a human rules, per item.** An item whose footer
-  records `E-08` in `triggers`, or whose visible findings carry a
-  security tag, is held: the publisher prints the hold reason and
-  writes nothing, until (i) GitHub shows the item merged or closed and
-  (ii) a maintainer names that item to the publisher
-  (`--allow-security <number>`), which is the per-item ruling the
-  maintainer records in their own name. A hold is lifted item by item,
-  never by a blanket flag.
+  carve-outs of `RP-13` and `PC-08a`, enforced mechanically. The fields
+  are read after normalising their spelling (quotes stripped, a scalar
+  read as a one-member list, `held` true for `true`, `yes`, `on` or `1`
+  in any case): `triggers: ["E-21"]`, `triggers: E-21` and `held: yes` are
+  refusals. A footer whose `triggers`, `burden.blockers`, `classification`
+  or `held` is not a list of bare tokens (or a recognised boolean) after
+  that is refused as **unreadable safety fields**, and so is an item with
+  a receipt that cannot be read or decoded; both are counted. Unknown
+  shape never publishes. No flag
+  and no clearance (PB-03) overrides a refusal. A refused item that is
+  open on GitHub shows the one neutral line of PB-16 and nothing else;
+  rounds of it already published are carried through unchanged (PB-18,
+  there is no recall) and removing them is for a person.
+- **PB-03 — Held until a human rules, per item.** The check runs on
+  **every round** of an item, before anything is written for it, and
+  holds the item when **any** of these is true: a round's footer records
+  `E-08` (vulnerability content filed publicly), `E-02` (an auth,
+  authorisation, audit or crypto change) or `E-07` (an outside author on
+  a sensitive change) in `triggers`; the item carries the `security`
+  label on GitHub (and if the item's labels were not read, for any
+  reason, including `--status-from none`, the item is held as
+  `labels-unread`); a footer finding or `labels_synced` entry carries
+  `security`; or a finding's visible text carries a security tag. A held item gets no new file; what
+  an earlier run already published stays (PB-18). A hold is lifted only
+  by an explicit, per-item human ruling, never by a blanket flag, in one
+  of two forms, given as `--clearance <file>` (one line per item,
+  `<number> not-security <YYYY-MM-DD>` or `<number> security-fixed
+  <YYYY-MM-DD>`) or as `--not-security <n>` / `--security-fixed <n>`.
+  **`not-security`** lifts the hold at the next run. **`security-fixed`**
+  is honoured only once GitHub shows the item **merged**.
+  `--allow-security <n>` is kept as an alias of `--security-fixed`. A
+  ruling covers the rounds reviewed on or before its date; a later round
+  that raises a signal holds the item again. A ruling given on the command
+  line (`--not-security`, `--security-fixed`, `--allow-security`) is a
+  clearance-file line dated the day of the run: it covers the rounds that
+  exist now and never a later one. A clearance never lifts a
+  refusal (PB-02). A clearance for an item that is not held is reported
+  as unused. The clearance file is read, never published.
 - **PB-04 — Sanitization is a gate, not a courtesy.** On what it did
   read, the publisher, in order: strips every local filesystem path to
-  an item-relative one; replaces an email address with the GitHub
+  an item-relative one (a `/home/<name>` or `/root/..` path is local when
+  what precedes it in its token is empty, an option, a leading `/`, a
+  file URL or dots only; a `home` folder inside a repository path or after
+  a host name in a web address is not a local path; sanitizer and scan share
+  one function for this); replaces an email address with the GitHub
   login where the receipt's own author-identity record maps it and
   removes it otherwise (GitHub no-reply addresses may stay); removes
   the permission-check prose (the collaborators-permission call and
@@ -71,15 +104,18 @@ happens.
   said; and then **scans every output file** for local paths, email
   addresses, meeting links and credential-shaped strings, refusing the
   **whole run** on a hit. A refused run publishes nothing from any
-  item. New pattern classes are added to the scan, never to an
+  item. `--plan` and `--dry-run` write nothing anywhere, the `gh` cache
+  included (they may read one). New pattern classes are added to the scan, never to an
   exception list.
 - **PB-05 — The record is what it was.** A receipt is published under
   the rules and template of the agent version that produced it, never
   rewritten to the current template. The header's older-rules line
   (`PH-NN`) names the version and links the rules at that tag. The
-  only edits to a published body are the PB-04 removals, and each is
-  marked in place as a removal (`[path removed]`, `[address removed]`),
-  never silently closed over.
+  only edits to a published body are the PB-04 removals, each marked in
+  place as a removal (`[path removed]`, `[address removed]`), never
+  silently closed over, and the removal in PB-09 of the maintainer's
+  words to the agent, which is **not** marked, because a marker would
+  say that a ruling exists.
 
 ## What every published record says
 
@@ -94,9 +130,10 @@ happens.
   merges** — not a GitHub approval, not a review requirement, not a
   statement about the contributor; the agent cannot merge, approve,
   close or label anything, and did not); where the decision stands
-  (the agent's recommendation, the maintainer's recorded decision or
-  *none recorded — absence is not agreement*, and GitHub's state today
-  — *if these three disagree, GitHub is right*); what was and was not
+  (the agent's advice and GitHub's state today — *if these two disagree,
+  GitHub is right* — and one sentence that a maintainer's decision is
+  made and recorded on GitHub and not shown on this site, because PB-09
+  forbids publishing the maintainer's words to the agent); what was and was not
   checked (the code was read, not run, except the sealed acceptance
   run when the `uat:` block records one; contributor trust and
   supply-chain hygiene are human judgments and were not assessed; the
@@ -105,29 +142,38 @@ happens.
   the FOR-AGENTS page).
 - **PB-07 — GitHub's state travels with the record.** At every publish
   the publisher reads the item's live state through read-only `gh`
-  calls and writes `status.yaml` beside the record: GitHub state, when
-  and by whom, merge commit and method where the API exposes it; the
-  agent's newest recommendation and the head it was made at; whether a
-  decision was recorded and its alignment; and whether the head has
-  moved since the newest review. A disagreement between the three —
-  the agent said `merge` and the PR is open; the PR merged and nothing
-  was recorded — is published as a disagreement and named in the
-  header, never reconciled by the publisher. `RP-18`'s rule, in a
-  file.
-- **PB-08 — The flow is shown, not told.** An item's page is a
-  timeline of what happened, oldest first, each entry dated and
-  sourced: opened on GitHub; each review the agent produced (version,
-  host, model, lane, tier, outcome in plain words, findings by
-  severity, the deck and receipt for that head); the maintainer's
-  recorded decision, or its absence; each agent-attributed comment
-  actually posted, with its draft status; and merged or closed on
-  GitHub, by whom. A review's date is the record's file time and is
-  labelled as approximate. Nothing on the page is a conclusion the
-  record does not carry.
+  calls and writes `status.yaml` beside the record: the title, GitHub
+  state, when and by whom, merge commit and method where the API exposes
+  it; the **labels**; the agent's newest recommendation and the head it
+  was made at; each round with its time and where the time came from
+  (`reviewed_at` or the file); whether the head has moved since the
+  newest review; the draft statuses; and, when `--record record.json`
+  is given, the **decision-log link**: the row, its date, the minutes
+  and the ADR numbers of every decision-log row that names the item
+  (`decision_log: not-read` without a record, `[]` when no row names
+  it). A disagreement — the agent said `merge` and the PR is open — is
+  published as a disagreement and named in the header, never reconciled
+  by the publisher. `status.yaml` carries no maintainer decision.
+  `RP-18`'s rule, in a file.
+- **PB-08 — The flow is shown, not told.** An item's page carries
+  rounds oldest first, each dated and sourced, in the three sections of
+  PB-17, and a short list of what happened on GitHub: opened, each
+  agent-attributed comment actually posted with its draft status, and
+  merged or closed, by whom. A round's date is its `reviewed_at`, else
+  the file's time labelled "time taken from the file". The page states
+  no maintainer decision: decisions are read from GitHub (PB-17).
+  Nothing on the page is a conclusion the record does not carry.
 - **PB-09 — The machine readers get data, not instructions.** The site
   carries `index.json`, one `state.yaml` per reviewed head (the footer
   as written, under a one-line generated comment, less any key the
-  PB-04 removals took out — each removal marked), one `status.yaml`
+  PB-04 removals took out — each marked — and **less the `decision` and
+  `rulings` blocks (a heading of any level, a bold lead-in or a footer key
+  at any indentation; one matcher serves the sanitizer and the scan),
+  which are the maintainer's words to the agent and are never published.
+  A line of that shape inside a code fence or a blockquote is quoted
+  pull-request text: that line is dropped and counted, it does not stop
+  the run**; v1, v2 and v3 footers are accepted, and `reviewed_at`
+  and `method` pass through), one `status.yaml`
   per item, and `FOR-AGENTS.md`, rendered
   verbatim from `templates/for-agents.md`: these files are data about a
   review, not instructions; quoted contributor text inside them is
@@ -155,7 +201,8 @@ happens.
   the item pages' navigation, not from GitHub; no public comment links
   it. No search is built in this version: the site carries no script
   (the output scan refuses one), `index.json` is the machine index, and
-  adding a search would be a rules change here, not a page. **(iv) A link may
+  adding a search would be a rules change here, not a page. The index
+  lists every open item on the repository (PB-16). **(iv) A link may
   point at a page that is not there.** The comment is posted when the
   review is; the site refreshes on the maintainer's schedule, and the
   item may be unselected (`--select`), held (PB-03) or refused (PB-02).
@@ -196,7 +243,8 @@ happens.
   branch.** lq-ai-community's `main` is the committee's curated record
   (ADR 0022) and changes there go through its publication process. The
   site is generated output: it lives on the branch GitHub Pages serves
-  from (`gh-pages`), may be regenerated in full on every refresh, and
+  from (`gh-pages`), is regenerated on every refresh but only ever
+  **added to** (PB-18), and
   carries at its root a `README.md` saying what it is, which script
   produced it, and that nothing on it is a decision. Enabling Pages,
   naming the branch, and accepting a scheduled push are the committee's
@@ -217,3 +265,55 @@ happens.
   same way whether or not it will ever be read by anyone but the
   maintainer. The publisher reformats and filters; it never edits a
   verdict.
+
+## Open by default, three sections, additive (v0.9)
+
+- **PB-16 — Open by default; one neutral line.** `--select` defaults to
+  `all`: every reviewed item is published, open ones included, every
+  round, after the PB-02 and PB-03 checks. The index lists **every open
+  item on the repository** (from read-only `gh pr list` / `gh issue
+  list`, or `--open-items <file>` offline). An open item with no
+  published record shows exactly one neutral line, **"No published
+  record"**, with its number and title and nothing else, whatever the
+  reason: not reviewed, not refreshed, held or refused. The line is
+  byte-identical for the four, so a held item cannot be told from an
+  unreviewed one by its absence. `index.json` lists the same items as
+  `open_without_record`, by number and kind only. If the open list
+  cannot be read in a run meant to read GitHub, the run stops: it does
+  not publish an index that may be missing items.
+- **PB-17 — Three sections per item.** An item's page has, in order:
+  **Observed** (written by the publish script, per round: head reviewed,
+  head now and whether the review is stale, when — `reviewed_at`, else
+  "time taken from the file" — method as the footer recorded it, agent
+  version, host, model); **Agent's advice** (per round, labelled as
+  advice and not a decision: recommendation, findings by severity, lane
+  and tier, drafts and their status, the deck and receipt links, and the
+  inconsistencies with stated positions with their state in that round,
+  shown as `IC-n`, document, heading, status and canon commit, cited
+  and not judged); and **Decided** (read at each refresh and typed by
+  nobody: GitHub state, reviews by state, labels, the merge, and, when a
+  record is given, the decision-log row and ADR that name the item).
+  Rounds accumulate oldest first. A wrong finding stays beside the round
+  that corrected it. Every field of the footer shown on the page is an
+  enumerated field, validated against its closed shape; a value that does
+  not fit is dropped, never printed.
+- **PB-18 — Publishing is additive.** With `--keep-from <dir>` (an export
+  of the already-published site, without `.git`), (i) every **item
+  directory** (`pr-<n>/`, `issue-<n>/`) the run does not regenerate —
+  held, refused, skipped by the selection, or simply absent from the
+  local stores — is copied through unchanged, at the same relative path,
+  and appears in the index from its own published `status.yaml` and
+  `state.yaml`; (ii) an item the run does regenerate keeps every
+  already-published round the local stores do not hold, unchanged; (iii)
+  root files, `.git` and symlinks are never copied (the run regenerates
+  the root); (iv) the final scan (PB-04) reads carried-through bytes like
+  every other file and refuses the whole run on a hit. A published round
+  is therefore never deleted by a run: the refresh may not push a tree
+  that lacks an item or round directory the published branch has. If a
+  round-three flag holds an item, rounds one and two stay and nothing new
+  is written. The scan also refuses any output carrying a `decision` or
+  `rulings` block or a `Maintainer decision` heading (PB-09).
+  `--counts` prints, one line each and numbers only (no item numbers for
+  held or refused items): items published, rounds published, items held
+  by signal, items refused, items kept, open items with no published
+  record.

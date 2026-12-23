@@ -33,15 +33,15 @@ this file and is never published.
   maintainer decides whether and how a change merges" is in bold on
   every record. The record is not a GitHub approval, not a review
   requirement and not a statement about the contributor.
-- **PH-04 — Where the decision stands.** Three fields, in this order,
+- **PH-04 — Where the decision stands.** Two fields, in this order,
   each from its own source and never merged into one: the agent's
-  recommendation (the newest reviewed head's `outcome`, or the issue
-  `recommendation`, from `state.yaml`); the maintainer's recorded
-  decision (the RP-18 block — `accepted` / `adjusted` / `overridden` —
-  or "none recorded — absence is not agreement"); and GitHub's state
-  today (`status.yaml`, with the date it was checked). Then always:
-  "If these three disagree, GitHub is right."
-- **PH-05 — Disagreement is said, not smoothed (R4).** When the three
+  advice (the newest reviewed head's `outcome`, or the issue
+  `recommendation`, from `state.yaml`); and GitHub's state today
+  (`status.yaml`, with the date it was checked). Then always: "If these
+  two disagree, GitHub is right." and one plain sentence: a maintainer's
+  decision is made and recorded on GitHub, and this site does not show
+  it. The site never states a maintainer decision (PB-09).
+- **PH-05 — Disagreement is said, not smoothed (R4).** When the two
   fields of PH-04 disagree, one sentence from the `discrepancy` table
   below is appended to the same paragraph. The generator picks every
   row that applies, in table order. A discrepancy is never rewritten
@@ -84,7 +84,7 @@ this file and is never published.
 
 **What it is not.** It is advice to the maintainers, not a decision. **A human maintainer decides whether and how a change merges**, by lq-ai's governance ([GOVERNANCE.md]({{governance_url}})). This record is not a GitHub approval, not a review requirement, and not a statement about the contributor. The agent cannot merge, approve, close or label anything, and did not.
 
-**Where the decision stands.** Agent recommendation: {{recommendation}}. Maintainer's recorded decision: {{decision}}. GitHub today (checked {{checked_on}}): {{github}}. If these three disagree, GitHub is right.{{discrepancy}}
+**Where the decision stands.** Agent's advice: {{recommendation}}. GitHub today (checked {{checked_on}}): {{github}}. If these two disagree, GitHub is right. A maintainer's decision is made and recorded on GitHub; this site does not show it.{{discrepancy}}
 
 **What was and was not checked.** The code was read, not run — the agent never executes contributed code except in the sealed acceptance box described in bot-behavior.md, and a record says so when it did. Mechanical checks only for breaking changes (textual). Contributor trust and supply-chain hygiene are human judgments and were not assessed. The head may have moved since this review; the findings describe the head named above and nothing later.
 
@@ -120,13 +120,9 @@ what it appends. Rows apply in table order.
 
 <!-- public-header:discrepancy -->
 ```markdown
-- merged-no-decision: These do not line up: GitHub shows the {{kind_label}} merged, and no maintainer decision was recorded in the review.
-- closed-no-decision: These do not line up: GitHub shows the {{kind_label}} closed, and no maintainer decision was recorded in the review.
 - merged-not-recommended: These do not line up: the agent's newest recommendation was "{{recommendation}}", and GitHub shows the {{kind_label}} merged.
 - closed-merge-recommended: These do not line up: the agent's newest recommendation was to merge, and GitHub shows the {{kind_label}} closed without merging.
 - open-merge-recommended: These do not line up: the agent's newest recommendation was to merge, and GitHub shows the {{kind_label}} still open.
-- decision-overridden: The maintainer's recorded decision overrode the agent's recommendation.
-- decision-adjusted: The maintainer's recorded decision adjusted the agent's recommendation.
 - head-moved: The {{kind_label}}'s head on GitHub is now `{{github_head_short}}`, not the head this review read.
 ```
 
@@ -146,15 +142,14 @@ Each record is an AI-assisted review, drafted by lq-maintainer-agent for the pro
 
 It is advice to the maintainers, not a decision. **A human maintainer decides whether and how a change merges**, by lq-ai's governance ([GOVERNANCE.md]({{governance_url}})). A record is not a GitHub approval, not a review requirement, and not a statement about the contributor. The agent cannot merge, approve, close or label anything. It never posts on its own: everything it drafts is read, and posted or dropped, by a maintainer.
 
-## Three things that are never the same thing
+## Two things that are never the same thing
 
-Every item page and every deck states three things side by side, from three sources:
+Every item page and every deck states two things side by side, from two sources:
 
-- **The agent's recommendation** — what the newest review advised.
-- **The maintainer's recorded decision** — accepted, adjusted or overridden, when a maintainer recorded one. Most records carry none. The absence of a recorded decision is not agreement.
+- **The agent's advice** — what the newest review advised.
 - **What GitHub shows today** — open, merged or closed, by whom and when, checked when the site was generated.
 
-If these three disagree, GitHub is right, and the page says that they disagree rather than smoothing it over.
+If these two disagree, GitHub is right, and the page says that they disagree rather than smoothing it over. A maintainer's decision is made and recorded on GitHub; this site does not show it.
 
 ## What was and was not checked
 
