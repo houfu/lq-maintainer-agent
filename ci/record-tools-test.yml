@@ -25,6 +25,8 @@
 #                             the page ranks and recommends nothing.
 #   test-record-chain.sh      the four tools chained, each on the real output
 #                             of the one before.
+#   test-receipt-store.sh     skills/triage/scripts/receipt-store.sh: one
+#                             archive root, rounds across stores, read-only.
 #
 # NOTE — file location (§3.1): GitHub Actions only discovers workflows under
 # .github/workflows/. ci/ is the reviewed source of truth; a byte-identical
@@ -52,6 +54,9 @@ on:
       - "ci/scripts/test-docket.sh"
       - "ci/scripts/test-record-chain.sh"
       - "ci/fixtures/docket/**"
+      - "skills/triage/scripts/receipt-store.sh"
+      - "ci/scripts/test-receipt-store.sh"
+      - "ci/fixtures/receipt-store/**"
       - "ci/fixtures/pull-record/**"
       - "ci/fixtures/reconcile-record/**"
       - "ci/record-tools-test.yml"
@@ -105,3 +110,8 @@ jobs:
         run: |
           set -euo pipefail
           sh ci/scripts/test-record-chain.sh
+
+      - name: Run the receipt-store tests
+        run: |
+          set -euo pipefail
+          sh ci/scripts/test-receipt-store.sh

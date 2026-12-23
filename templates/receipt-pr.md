@@ -14,8 +14,8 @@ v0.7 remain readable for resume (I-09 author verification unchanged);
 the agent stops writing new public receipts, not old ones. **Render,
 never freehand**: the field rules (RP-NN) are normative, and this file
 is the single authoritative definition of the machine-readable footer
-schema (`lq-maintainer-agent:receipt:v2`) — `templates/receipt-issue.md`
-reuses it. Drafted (or updated in place, design doc §8.4) and stored
+schema (`lq-maintainer-agent:receipt:v3`; v1 and v2 footers still parse)
+— `templates/receipt-issue.md` reuses it. Drafted (or updated in place, design doc §8.4) and stored
 only behind an individual human approval — the human-gate discipline
 applies to internal artifacts too, not only public writes.
 
@@ -424,6 +424,80 @@ by `rules/canon-map.md`; this template itself names no lq-ai paths.
   tabulates it (`TG-02.2`). `unknown` is a cannot-verify reading and
   adds the dangling-key note to the coverage statement.
 
+- **RP-24 — Since last review (v0.9).** From the second review of an
+  item onward, the receipt carries a visible `### Since last review`
+  section, and the deck renders it as its own card. It states, in
+  plain sentences and short bullets: the prior reviewed head and this
+  one, what changed between them (the files and the number of
+  commits, as read from the diff, not from the commit messages), and
+  for every finding and every inconsistency the earlier round raised
+  whether it is now **resolved**, **still open** or **new**, with its
+  ID. It words no verdict about the change as a whole. On the first
+  review of an item the section is **absent**, and the footer says so
+  (`since_last: {prior_head: null, section: absent}`). The footer
+  records only which head the earlier round reviewed and whether the
+  section is present; the prose lives in the visible body, never in
+  the footer (§8.4). **Absent footer block means the run predates
+  v0.9** — never "first review".
+- **RP-25 — Inconsistencies with stated positions (v0.9).** The
+  review cites each stated position the change is inconsistent with,
+  under a visible `### Inconsistencies with stated positions`
+  section, by the rules in `rules/inconsistency.md` (`IC-NN`). One
+  entry per inconsistency, each starting `- **IC-<n>**` (the instance
+  ID, `IC-1`, not the rule number): the document, the heading, its
+  status, the canon commit read, one or two plain sentences on what
+  the change does that the stated text does not say, and its state by
+  round. "Stated" means accepted text at the pinned canon commit, per
+  the pulled record; a draft, a Proposed ADR or an unmerged pull
+  request never counts. An inconsistency is cited and never judged:
+  the section carries no verdict, no question for the committee, and
+  no recommendation on how the committee should rule. When the check
+  ran and found none, the section says "None cited at this head." and
+  the footer carries `inconsistencies: []`; when the check could not
+  run, the section says so and the coverage statement says why, and
+  the footer block is **absent**. **Absent footer block means the run
+  predates v0.9, or the check did not run** — never "none found". The
+  footer carries the enumerated citation and the current state per
+  entry (see the footer schema); the sentences and the state-by-round
+  history live in the visible body only.
+- **RP-26 — Rulings and the decision are the maintainer's words to the
+  agent (v0.9).** The footer's `rulings` list and the existing
+  `decision` block (RP-18) record what the maintainer told the agent,
+  so a later session can resume from it. They are **never the decision
+  of record** (that is on GitHub and in the committee's minutes) and
+  they are **never published**: the publisher drops both, and the deck
+  never renders `rulings` outside its verbatim technical record. A
+  ruling is enumerated (`id`, `raised_by`, `answer`, `date`); its
+  prose and the decider's handle live in the visible `### Maintainer
+  decision` section, as RP-18 already says. A session that resumes
+  reads them to avoid re-asking, and says where it read them from. A
+  ruling never closes an inconsistency (`IC-12`). **Absent `rulings`
+  means none were recorded, or the run predates v0.9** — and, as with
+  `decision`, absence is never agreement.
+- **RP-27 — Review time, method, and the re-run offer (v0.9).**
+  `reviewed_at` is written **by the agent, at review time, in UTC**,
+  to the second (`2026-12-23T08:00:00Z`): the clock is read when the
+  review finishes, never copied from a file's modified time, from an
+  earlier receipt or from the user's words. `method` records how the
+  review ran in enumerated fields only: the passes that ran (`anchor`,
+  `quality`, `security`, `tests`), the agent type (`inline`,
+  `subagent`, `codex-subagent`, `mixed`) and the time cap in minutes
+  or `null`; a pass listed in the visible work log as `not-run` is not
+  listed in `method.passes`. `review_status` is one of `open`,
+  `parked`, `design-pending`, `decided`, `merged`, as the agent last
+  read it from the item and the maintainer's turns, and is never
+  inferred from silence. `supersedes` is the head SHA of the prior
+  reviewed head, or `null` on a first review. **When a receipt already
+  exists for the same head and the same canon pin, the agent shows it
+  with its age (now, less its `reviewed_at`) and offers a re-run; it
+  does not silently review the item again.** A re-run is the
+  maintainer's choice, and writes a new receipt with a new
+  `reviewed_at` and `supersedes` set to the same head. **Absent
+  `reviewed_at`, `method`, `review_status` or `supersedes` means the
+  run predates v0.9**; a parser must fall back to the file's time
+  and never invent one.
+
+
 
 ## Template
 
@@ -470,6 +544,23 @@ links.
   [ADR-NNN](link) / a linked issue the diff does not satisfy>
 - **Linked:** <none | closes [#n](link) — verified against GitHub state;
   implements [DE-XXX](link)>
+
+### Since last review (RP-24; second review onward — omitted on a first review)
+
+Prior reviewed head `<sha>`; this head `<sha>`. <what changed between
+them: files and commit count, read from the diff.>
+- <F-<i> | IC-<n>> — <resolved | still open | new>: <one clause.>
+
+### Inconsistencies with stated positions (RP-25, `rules/inconsistency.md`)
+
+Cited, not judged. "Stated" is accepted text at the canon commit read.
+- **IC-<n>** — `<document path>`, heading "<heading>", status
+  <Accepted | …>, canon `<sha>`. <One or two plain sentences: what the
+  change does that the stated text does not say.> By round: head
+  `<sha8>` <open | closed by push | closed by decision>; …
+<or: None cited at this head. | or: Not run — <why>; see Coverage.>
+<A Proposed ADR the change conflicts with may be named here in one
+line, "proposed, not stated", outside the list: it takes no ID.>
 
 ### Deterministic fast-lane gate (dependency items; n/a otherwise)
 
@@ -689,7 +780,7 @@ this head.**>
 *Drafted by [lq-maintainer-agent](https://github.com/houfu/lq-maintainer-agent/blob/main/docs/bot-behavior.md)
 v<x.y.z>; reviewed and posted by @<maintainer>.*
 
-<!-- lq-maintainer-agent:receipt:v2
+<!-- lq-maintainer-agent:receipt:v3
 profile: pr
 item: <owner>/<repo>#<n>
 lane: <fast|docs|standard|escalate>
@@ -773,19 +864,33 @@ decision:
   alignment: <accepted|adjusted|overridden|null>
   verified: <api|stated>
   feedback_logged: <true|false>
+reviewed_at: <YYYY-MM-DDTHH:MM:SSZ>
+method:
+  passes: [<anchor|quality|security|tests>, ...]
+  agent: <inline|subagent|codex-subagent|mixed>
+  time_cap_minutes: <integer|null>
+review_status: <open|parked|design-pending|decided|merged>
+supersedes: <40-hex head sha|null>
+since_last: {prior_head: <40-hex|null>, section: <present|absent>}
+inconsistencies:
+  - {id: IC-<n>, document: <repo path>, anchor: <heading-slug>, doc_status: <Draft|Proposed|Accepted|Rejected|Superseded|Withdrawn|Unknown>, canon_commit: <40-hex>, state: <open|closed-by-push|closed-by-decision>, first_head: <40-hex>}
+rulings:
+  - {id: RL-<n>, raised_by: <contributor|maintainer|agent|canon-rule>, answer: <accepted|adjusted|overridden|deferred>, date: <YYYY-MM-DD>}
 -->
 ````
 
-## Footer schema — `lq-maintainer-agent:receipt:v2` (authoritative)
+## Footer schema — `lq-maintainer-agent:receipt:v3` (authoritative)
 
 The footer is an HTML comment (invisible in rendered markdown) whose
-first line is exactly `lq-maintainer-agent:receipt:v2`, followed by a
+first line is exactly `lq-maintainer-agent:receipt:v3`, followed by a
 YAML document. It is the resume interface (design doc §8.4) and the
 eval-grading interface (`evals/run-checks.md`).
 
 - **Versioned.** The marker carries the schema version. A future
-  format change bumps to `:v3`; parsers match on the marker, so a
-  bump never breaks receipt lookup.
+  format change bumps to `:v4`; parsers match on the marker, so a
+  bump never breaks receipt lookup. v3 (v0.9) is the current marker;
+  every v1 and v2 footer still parses, and every v3 block below is
+  optional and additive.
 - **Enumerated structured fields ONLY.** The complete field set is
   the one shown in the template above — enums, stable rule/finding/
   part IDs, SHAs, version strings, booleans, and integers. **No free
@@ -930,6 +1035,60 @@ eval-grading interface (`evals/run-checks.md`).
   `unknown`), and `pages_changed` (an integer: routes whose canonical
   source is in the diff). The sentence to check, the row-by-row
   cross-check results and any finding live in the visible body.
+- **v2 → v3 (v0.9).** The marker is now `lq-maintainer-agent:receipt:v3`.
+  Parsers match the `lq-maintainer-agent:receipt` prefix and accept
+  v1, v2 and v3; all v1 and v2 fields are unchanged, and a v2 footer
+  parses as a v3 footer with every block below absent. The blocks are
+  all **optional and additive**, and for each of them **absent means
+  the run predates v0.9** — never "nothing to record". Enumerated
+  fields only, like every field here. Each tuple in a list sits on
+  **one line** (a tuple wrapped over two lines is malformed), and no
+  value inside a `{...}` tuple contains a space, a comma or `--`.
+  - **`reviewed_at`** (RP-27) — a UTC ISO 8601 time to the second,
+    `YYYY-MM-DDTHH:MM:SSZ`, written by the agent when the review
+    finished.
+  - **`method`** (RP-27) — `passes` (an inline list from the closed
+    set `anchor`, `quality`, `security`, `tests`; no repeats),
+    `agent` (`inline` / `subagent` / `codex-subagent` / `mixed`) and
+    `time_cap_minutes` (a whole number, or `null`). The tier is not
+    repeated here: `tier` above already carries it.
+  - **`review_status`** (RP-27) — `open` / `parked` /
+    `design-pending` / `decided` / `merged`.
+  - **`supersedes`** (RP-27) — the 40-hex head SHA the prior round
+    reviewed, or `null` on a first review.
+  - **`since_last`** (RP-24) — `{prior_head: <40-hex|null>, section:
+    <present|absent>}`: which head the earlier round reviewed, and
+    whether the visible `### Since last review` section exists.
+  - **`inconsistencies`** (RP-25, `rules/inconsistency.md`) — a list,
+    `[]` when the check ran and found none. Each entry:
+    `id` (`IC-<n>`, unique on the item, never reused), `document` (a
+    plain repository path read from the pulled record), `anchor` (the
+    lower-case slug of the heading in that document at `canon_commit`,
+    `[a-z0-9-]+`, never contributor text), `doc_status` (`Draft` /
+    `Proposed` / `Accepted` / `Rejected` / `Superseded` / `Withdrawn`
+    / `Unknown`, the document's status at that commit), `canon_commit`
+    (40-hex), `state` (`open` / `closed-by-push` / `closed-by-decision`,
+    IC-09) and `first_head` (40-hex, the head at which it was first
+    cited). The explanation and the state by round are visible-body
+    only.
+  - **`rulings`** (RP-26) — a list; each entry `id` (`RL-<n>`),
+    `raised_by` (`contributor` / `maintainer` / `agent` /
+    `canon-rule`), `answer` (`accepted` / `adjusted` / `overridden` /
+    `deferred`) and `date` (`YYYY-MM-DD`). **`rulings` and `decision`
+    are the maintainer's words to the agent, kept for resume. They
+    are never the decision of record and are never published.** The
+    ruling's prose lives in the visible `### Maintainer decision`
+    section only.
+  - **Validation.** A consumer that reads a v3 footer checks every
+    block above against its closed vocabulary and fails closed, with
+    a one-line reason, on a value outside it, a tuple missing a key or
+    carrying an extra one, a tuple that is not on one line, or any
+    free text. A block it cannot read is never rendered as if it were
+    complete (`skills/triage/scripts/render-deck.sh` does this).
+  - **Issue profile.** An issue has no head SHA, so `supersedes`,
+    `since_last.prior_head` and each `first_head` read `n-a` there
+    (`null` is also accepted for the first two), and `closed-by-push`
+    cannot occur (`IC-14`).
 - **v1 → v2.** The marker is now `lq-maintainer-agent:receipt:v2`.
   Parsers match the `lq-maintainer-agent:receipt` prefix and accept
   both markers; a v1 footer parses as

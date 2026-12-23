@@ -611,6 +611,63 @@ DOCS_WEIRD = docs_receipt("maybe-later", "[start/quickstart]")
 
 
 # --------------------------------------------------------------------------
+# Receipt footer v3 (templates/receipt-pr.md RP-24..RP-27, RI-16..RI-18):
+# reviewed_at, method, review_status, supersedes, since_last, inconsistencies,
+# rulings -- every block optional and additive, enumerated fields only.
+# All identifiers below are synthetic.
+# --------------------------------------------------------------------------
+V3_A = "a" * 40
+V3_B = "b" * 40
+V3_C = "c" * 40
+
+V3_SECTIONS = (
+    "### Since last review\n\n"
+    "The head moved from `aaaaaaaa` to `bbbbbbbb`: two commits, both on the timeout default.\n"
+    "- **F-1** is resolved at the new head. <img src=x onerror=alert(1)>\n"
+    "- **F-2** is still open; see [issue #21](https://github.com/LegalQuants/lq-ai/issues/21) "
+    "and [bad](https://evil.example.com/x).\n\n"
+    "### Inconsistencies with stated positions\n\n"
+    "- **IC-1** — The change sets the default to 30 seconds. The stated text gives 60 seconds. "
+    "<script>alert(1)</script>\n"
+    "- **IC-2** — The change adds a retry loop. The stated text names none.\n\n"
+)
+
+V3_FOOTER_EXTRA = (
+    "reviewed_at: 2026-12-23T08:00:00Z\n"
+    "method:\n"
+    "  passes: [anchor, quality, security, tests]\n"
+    "  agent: inline\n"
+    "  time_cap_minutes: 30\n"
+    "review_status: open\n"
+    "supersedes: " + V3_A + "\n"
+    "since_last: {prior_head: " + V3_A + ", section: present}\n"
+    "inconsistencies:\n"
+    "  - {id: IC-1, document: docs/adr/0101-example.md, anchor: decision, doc_status: Accepted, "
+    "canon_commit: " + V3_C + ", state: open, first_head: " + V3_B + "}\n"
+    "  - {id: IC-2, document: docs/adr/0102-other.md, anchor: consequences, doc_status: Accepted, "
+    "canon_commit: " + V3_C + ", state: closed-by-push, first_head: " + V3_A + "}\n"
+    "rulings:\n"
+    "  - {id: RL-1, raised_by: maintainer, answer: accepted, date: 2026-12-23}\n"
+)
+
+
+def v3_from(md, sections=V3_SECTIONS, extra=V3_FOOTER_EXTRA):
+    """A v1/v2 fixture turned into a v3 receipt: marker bumped, the two visible
+    sections inserted ahead of the footer, the v3 blocks appended to it."""
+    marker = re.search(r"<!-- lq-maintainer-agent:receipt:v[12]\n", md).group(0)
+    return md.replace(marker, sections + "<!-- lq-maintainer-agent:receipt:v3\n").replace(
+        "-->\n", extra + "-->\n")
+
+
+PR_V3 = v3_from(PR_WITH_DRAFTS)
+ISSUE_V3 = v3_from(ISSUE_ESCALATE, extra=(
+    V3_FOOTER_EXTRA.replace("supersedes: " + V3_A, "supersedes: null")
+    .replace("prior_head: " + V3_A, "prior_head: n-a")
+    .replace("first_head: " + V3_B, "first_head: n-a")
+    .replace("first_head: " + V3_A, "first_head: n-a")))
+
+
+# --------------------------------------------------------------------------
 def main():
     print("render-deck renderer tests")
     print("root:", ROOT)
@@ -1367,6 +1424,159 @@ def main():
         check("uat qualifier (%s): the qualified gloss folds with the rest" % name,
               "Why each of these is not checked" in out
               and "seeing a screen look right is still not a check" in out, out)
+
+    # --- receipt footer v3 (RP-24..RP-27, RI-16..RI-18) ---
+    import hashlib
+
+    # (a) a v1/v2 receipt renders byte-for-byte as it did before v3 existed.
+    # Rendered against an empty plugin root, so the glossary, the plugin
+    # version and the canon base cannot move the hash. If a deliberate change
+    # to the v1/v2 deck ever lands, these three digests are what it changes.
+    with tempfile.TemporaryDirectory() as empty_root:
+        for name, md, digest in (
+                ("v2 PR with drafts", PR_WITH_DRAFTS,
+                 "2312943c0a179ebee2aafd77392b490b98e7b3fe42192d2d2c52dc42e47297ff"),
+                ("v1 PR, blocked", PR_BLOCKED,
+                 "eb70a42686219eb3124c05d299abe6acde459730c0f011d2ab684eddc6149bb5"),
+                ("v1 issue with draft", ISSUE_WITH_DRAFT,
+                 "7a2db34d7cc18b879d360e5cf42b75e8011f1023e4aa37476a3ff01e1c0f9423")):
+            rc, out = run(md, extra_env={"CLAUDE_PLUGIN_ROOT": empty_root})
+            check("v3 byte-for-byte: %s renders exactly as before" % name,
+                  rc == 0 and hashlib.sha256(out.encode()).hexdigest() == digest,
+                  hashlib.sha256(out.encode()).hexdigest())
+        # v3-only keys in a v1/v2 footer are not read at all
+        smuggled = PR_WITH_DRAFTS.replace("-->\n", V3_FOOTER_EXTRA + "-->\n")
+        rc, out = run(smuggled, extra_env={"CLAUDE_PLUGIN_ROOT": empty_root})
+        check("v3 byte-for-byte: v3 keys under a v2 marker are ignored, not rendered",
+              rc == 0 and "Reviewed at" not in out and "Inconsistencies with" not in out
+              and "RL-1" not in out.split('<pre class="receipt">')[0], out[:200])
+    check("v3 unit: read_v3 is None for a v1 and a v2 footer",
+          mod.read_v3(PR_BLOCKED) is None and mod.read_v3(PR_WITH_DRAFTS) is None)
+    check("v3 unit: a v3 footer with no new blocks reads as an empty record",
+          mod.read_v3(PR_WITH_DRAFTS.replace("receipt:v2", "receipt:v3")) == {})
+
+    # (b) the PR profile
+    rc, out = run(PR_V3)
+    vis = visible(out)
+    check("v3 PR: exit 0", rc == 0, "rc=%d" % rc)
+    check("v3 PR: the Since-last card and the panel are visible, in the spine, "
+          "under the decision and above the findings",
+          in_order(vis, 'class="card decision', "Since last review",
+                   "Inconsistencies with stated positions", 'class="card vcard findings"'),
+          vis[:400])
+    check("v3 PR: Since-last carries the prior head and the prose",
+          "since head aaaaaaaa" in vis and "is resolved at the new head" in vis
+          and "is still open" in vis, vis)
+    check("v3 PR: the panel cites document, heading, status and canon commit",
+          "docs/adr/0101-example.md" in vis and "<code>decision</code>" in vis
+          and "status Accepted" in vis and "canon commit <code>cccccccc</code>" in vis, vis)
+    check("v3 PR: each citation links to the document at the canon commit, heading anchor",
+          ('href="%sblob/%s/docs/adr/0101-example.md#decision"' % (base, V3_C)) in out, out)
+    check("v3 PR: state per item, and the head each was first seen at",
+          "Open</span>" in vis and "Closed by a push</span>" in vis
+          and "first seen at head <code>bbbbbbbb</code>" in vis
+          and "first seen at head <code>aaaaaaaa</code>" in vis, vis)
+    check("v3 PR: the panel says it cites and does not judge",
+          "cited, not judged" in vis and "2 cited: 1 open, 1 closed." in vis, vis)
+    _panel = vis.split('class="card grounding g-ref inconsistencies"', 1)[1].split("</section>", 1)[0]
+    check("v3 PR: the panel words no verdict, question or recommendation",
+          not re.search(r"recommend|should|must|ruling|committee|table|merge|reject|block",
+                        _panel, re.I), _panel)
+    check("v3 PR: reviewed_at (UTC) and the method line are shown",
+          "<dt>Reviewed at</dt><dd>2026-12-23 08:00:00 UTC</dd>" in out
+          and "passes: anchor, quality, security, tests · run: inline · time cap: 30 min" in out
+          and "<dt>Review status</dt><dd>open</dd>" in out, out[-1500:])
+    check("v3 PR: rulings are never rendered outside the verbatim technical record",
+          "RL-1" not in out.split('<pre class="receipt">')[0], "")
+    check("v3 PR: the existing spine is intact",
+          "<strong>Not checked:</strong>" in vis and 'class="card vcard findings"' in vis
+          and "tell the contributor" in vis, vis[:300])
+
+    # (c) the issue profile (no head SHA: n-a stands in)
+    rc, out = run(ISSUE_V3)
+    vis = visible(out)
+    check("v3 issue: exit 0, both cards render, first-seen reads as this record",
+          rc == 0 and "Since last review" in vis and "Inconsistencies with stated positions" in vis
+          and "first seen in this record" in vis and "first review of this item" in vis, vis[:300])
+    check("v3 issue: reviewed_at and method are shown",
+          "<dt>Reviewed at</dt>" in out and "<dt>Method</dt>" in out)
+
+    # (d) absent blocks stay absent: "absent means the run predates v0.9"
+    only_at = PR_WITH_DRAFTS.replace("receipt:v2", "receipt:v3").replace(
+        "-->\n", "reviewed_at: 2026-12-23T08:00:00Z\n-->\n")
+    rc, out = run(only_at)
+    check("v3 partial: only the blocks present render",
+          rc == 0 and "<dt>Reviewed at</dt>" in out and "<dt>Method</dt>" not in out
+          and "Since last review" not in visible(out)
+          and "Inconsistencies with stated positions" not in visible(out), "")
+    none_cited = PR_WITH_DRAFTS.replace("receipt:v2", "receipt:v3").replace(
+        "-->\n", "inconsistencies: []\n-->\n")
+    rc, out = run(none_cited)
+    check("v3: `inconsistencies: []` is a positive statement, shown as none cited",
+          rc == 0 and "None cited at this head." in visible(out), "")
+    footer_only = v3_from(PR_WITH_DRAFTS, sections="")
+    rc, out = run(footer_only)
+    check("v3: a footer entry with no explanation in the body says so, never invents one",
+          rc == 0 and "The explanation is not in the visible record" in out
+          and "<strong>Closed" not in out, "")
+    rc, out = run(PR_V3.replace("- **IC-2**", "- **IC-9**"))
+    check("v3: a body entry the footer does not carry is shown as unrecorded",
+          rc == 0 and "not in the footer, so its state is not recorded here" in out, "")
+
+    # (e) HTML escaping in the new card and panel
+    rc, out = run(PR_V3)
+    _since = out.split('class="card grounding g-ref since-last"', 1)[1].split("</section>", 1)[0]
+    _incon = out.split('class="card grounding g-ref inconsistencies"', 1)[1].split("</section>", 1)[0]
+    check("v3 escaping: markup in the Since-last prose is inert text",
+          "<img" not in _since and "&lt;img src=x onerror=alert(1)&gt;" in _since, _since)
+    check("v3 escaping: markup in an explanation is inert text",
+          "<script" not in _incon and "&lt;script&gt;alert(1)&lt;/script&gt;" in _incon, _incon)
+    check("v3 escaping: an off-host link in the new card collapses to its label",
+          "evil.example.com" not in _since and ">bad<" not in _since and "bad" in _since, _since)
+
+    # (f) malformed v3 footers fail closed, with the reason on the error page
+    def v3_bad(label, old, new, expect):
+        md = PR_V3.replace(old, new)
+        check("v3 malformed (%s): the fixture was actually altered" % label, md != PR_V3)
+        rc, out = run(md)
+        check("v3 malformed (%s): exit 1, error page, reason named" % label,
+              rc == 1 and "Could not render the deck" in out
+              and "malformed receipt:v3 footer" in out and expect in out
+              and "Inconsistencies with stated positions" not in out.split("<footer")[0], out[:600])
+    v3_bad("state outside the closed list", "state: open,", "state: pending,",
+           "inconsistency state is not one of")
+    v3_bad("free text in an enumerated field", "state: open,", "state: open and spreading,",
+           "free text")
+    v3_bad("free text after the last field",
+           "first_head: " + V3_B + "}", "first_head: " + V3_B + ", note: see above}", "free text")
+    v3_bad("an extra key, no spaces", "first_head: " + V3_B + "}",
+           "first_head: " + V3_B + ", note: x}", "exactly the keys")
+    v3_bad("a tuple wrapped over two lines",
+           "state: open, first_head: " + V3_B + "}", "state: open,\n    first_head: " + V3_B + "}",
+           "single line")
+    v3_bad("a tuple missing a key", ", doc_status: Accepted", "", "exactly the keys")
+    v3_bad("an unknown pass slug", "[anchor, quality,", "[anchor, vibes,", "method.passes entry")
+    v3_bad("an unknown method key", "  agent: inline\n", "  agent: inline\n  mood: fine\n",
+           "unknown key")
+    v3_bad("a bad agent", "agent: inline", "agent: robot", "method.agent")
+    v3_bad("reviewed_at not UTC to the second", "2026-12-23T08:00:00Z", "2026-12-23 08:00",
+           "reviewed_at must be a UTC")
+    v3_bad("an anchor that is not a slug", "anchor: decision", "anchor: Decision--Heading",
+           "lower-case slug")
+    v3_bad("a document path that escapes", "docs/adr/0101-example.md", "../docs/x.md",
+           "plain repo path")
+    v3_bad("a short canon commit", "canon_commit: " + V3_C + ", state: open",
+           "canon_commit: abc123, state: open", "40-hex")
+    v3_bad("a duplicate IC id", "id: IC-2", "id: IC-1", "repeats the id")
+    v3_bad("a bad ruling answer", "answer: accepted", "answer: maybe", "ruling answer")
+    v3_bad("a bad review_status", "review_status: open", "review_status: wip", "review_status")
+    v3_bad("a bad since_last section", "section: present}", "section: maybe}", "since_last.section")
+    v3_bad("a short supersedes", "supersedes: " + V3_A, "supersedes: abc", "supersedes")
+    v3_bad("n-a for a head on the PR profile", "prior_head: " + V3_A, "prior_head: n-a",
+           "since_last.prior_head")
+    rc, out = run(PR_V3.replace("receipt:v3", "receipt:v1"))
+    check("v3 keys under a v1 marker are ignored, so a v1 footer is never held to v3 rules",
+          rc == 0, "rc=%d" % rc)
 
     # --- e2e: fail-closed ---
     rc, out = run("")
