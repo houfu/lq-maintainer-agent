@@ -298,6 +298,30 @@ changes are permission-bearing and need two maintainer reviews.
   checks the three templates. `review-pr` passes `--kind` and builds
   the list of open pull requests for the number check.
 
+### For members as well as maintainers
+
+`docs/members.md` (new); `README.md`; `docs/onboarding.md`,
+`docs/bot-behavior.md`, `docs/community-repo.md`;
+`docs/design/lq-maintainer-agent-design-v0.9.md` (new, the design delta
+of record) and its index row.
+
+- One install serves everyone. What differs between people is which
+  prepared command their GitHub rights let them run: no rights to pull
+  the record, run the reconcile check, check their own ADR or mini-PRD,
+  build a docket or read a review; triage on lq-ai for a label; write
+  on lq-ai for any other prepared command there; write on
+  lq-ai-community for a decision-log row, minutes or a record change.
+- `docs/members.md` is a guide for a member who is not a maintainer
+  and may not be an engineer: install, the first run, the commands they
+  are likely to use, how to read a hand-over before running it, and
+  what the agent will never do.
+- The plugin still installs from this repository. Whether it moves to
+  the community's repository is the committee's decision and is not
+  made here.
+- The guide's commands are written to be run from a clone of lq-ai, and
+  it says where a `gh` write is blocked and where it sits behind a
+  prompt (RT-04).
+
 ## [0.8.0] — 2026-11-09
 
 Four strands, one design delta
