@@ -52,7 +52,9 @@ bytes, later, and only the ones that bear.
   pattern you did not read is one you will emit), `self-attestation`,
   `anchoring`, `confidence` (every finding carries its two readings,
   and a roll-up rule you did not read is one you will get wrong —
-  `CF-03`), `stale-sweep`, `queue`, `pull` (small — `LD-03`; every skill that
+  `CF-03`), `stale-sweep`, `queue`, `inconsistency` (the review skills; an instance
+  ID is carried from round to round, and a tracking rule that was not
+  read is an ID reused or a state dropped), `pull` (small — `LD-03`; every skill that
   makes a claim about what the committee has decided applies it at its
   start, `PL-01`), and `canon-map` (a routing
   table, no rule IDs at all).

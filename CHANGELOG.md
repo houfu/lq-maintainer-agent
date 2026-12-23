@@ -119,6 +119,40 @@ waited longest.
   which runs pull, reconcile, the ADR check and the docket each on the
   one before's real output. Both are added to `record-tools-test`.
 
+### Receipt footer v3 — rounds, method, and inconsistencies tracked by ID
+
+`templates/receipt-pr.md` RP-24..RP-27 and `templates/receipt-issue.md`
+RI-16..RI-18 (new); `rules/inconsistency.md` IC-01..IC-19 (new);
+`rules/loading.md` LD-02 (one entry). From the session logs: a second
+review of the same item could not say what had changed since the first,
+and nothing recorded when a review ran or how.
+
+- The footer marker becomes `lq-maintainer-agent:receipt:v3`. The change
+  is additive; v1 and v2 footers still parse, and every v1 and v2 deck
+  renders byte-identical. New enumerated fields: `reviewed_at`,
+  `method` (passes, agent, time cap), `review_status`, `supersedes`,
+  `since_last`, `inconsistencies`, `rulings`. Still enumerated fields
+  only, no free text.
+- A review cites where a change does something different from a stated
+  position, and stops there (`IC-01`). "Stated" means accepted text at
+  the pinned canon commit (`IC-02`). Each inconsistency carries an ID
+  that stays the same from round to round, with a state. The agent
+  words no question for the committee and makes no call on whether the
+  difference is right.
+- `render-deck.sh` reads v1, v2 and v3, validates v3 strictly, and
+  renders a since-last-review card, an inconsistencies panel, and
+  reviewed-at, method and review-status rows.
+- `skills/triage/scripts/receipt-store.sh` answers two questions the
+  same way on every host: where a new receipt is written (one archive
+  root: `LQ_MAINTAINER_ARCHIVE_ROOT`, else `ARCHIVE_ROOT` in
+  `~/.lq-maintainer/site.conf`, else the host's data directory, which
+  is today's behaviour), and what earlier rounds of an item said,
+  across every store on the machine. It is read-only.
+- Tests: `ci/scripts/test-render-deck.sh` (65 new checks),
+  `ci/scripts/test-receipt-store.sh` (added to `record-tools-test`).
+
+The skills still write v2 until the wiring change later in this series.
+
 ## [0.8.0] — 2026-11-09
 
 Four strands, one design delta

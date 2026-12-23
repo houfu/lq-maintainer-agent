@@ -172,6 +172,40 @@ normative here; this file states only the issue-profile deltas.
   by the filer's claim" (`I-13`) checkable rather than asserted. The
   deck renders it as the visible "What I checked" card.
 
+- **RI-16 — Since last review (v0.9).** Exactly as
+  `templates/receipt-pr.md` RP-24, from the second review of an issue
+  onward: a visible `### Since last review` section, its own card in
+  the deck. An issue has no head SHA, so the section compares the
+  issue as the prior receipt read it (its body, its linked items and
+  its comments, by the receipt's `reviewed_at`) with the issue now,
+  and names which earlier findings and inconsistencies are resolved,
+  still open or new. The footer's `since_last` carries `prior_head:
+  n-a` on the issue profile (`null` on a first review). Absent block
+  means the run predates v0.9.
+- **RI-17 — Inconsistencies with stated positions (v0.9).** Exactly as
+  `templates/receipt-pr.md` RP-25 and `rules/inconsistency.md`: cited,
+  never judged, stated means accepted text at the pinned canon commit.
+  Two issue-profile deltas: there is no head, so each entry's
+  `first_head` reads `n-a` and `closed-by-push` cannot occur
+  (`IC-14`); an inconsistency on an issue is `open` or
+  `closed-by-decision`. An issue that would be a feature is previewed
+  as the pull request it would become only in the Predicted obstacles
+  section (IV-02); that section stays where it is, and this one lists
+  only what the pulled record states.
+- **RI-18 — Rulings, review time, method and the re-run offer
+  (v0.9).** Exactly as `templates/receipt-pr.md` RP-26 and RP-27:
+  `reviewed_at` is written by the agent in UTC at review time;
+  `rulings` and `decision` are the maintainer's words to the agent,
+  kept for resume, never the decision of record and never published;
+  `method.passes` on the issue profile draws from the same closed set
+  and lists only passes that actually ran. `supersedes` reads `n-a`
+  or `null`, since an issue has no head. **The re-run offer reads
+  "same head" as "the issue has not been updated since the receipt's
+  `reviewed_at`, at the same canon pin"** — checked with one read-only
+  `gh issue view --json updatedAt` — and when that holds the agent
+  shows the receipt with its age and offers a re-run instead of
+  reviewing again silently.
+
 
 ## Template
 
@@ -198,6 +232,21 @@ not run. Enumerated `Act` and `Result`; one line each.
 | Act | What | Evidence | Result |
 | --- | --- | --- | --- |
 | <read / canon / query / review / draft> | <the specific target — the issue body, a linked item, a path @ canon SHA, or the named pass with its rule ID> | <what came back, in one clause> | <done / pass / fail / not-run / partial / n-a> |
+
+### Since last review (RI-16; second review onward — omitted on a first review)
+
+The issue as the prior receipt read it (reviewed at `<UTC time>`)
+against the issue now: <what changed.>
+- <F-<i> | IC-<n>> — <resolved | still open | new>: <one clause.>
+
+### Inconsistencies with stated positions (RI-17, `rules/inconsistency.md`)
+
+Cited, not judged. "Stated" is accepted text at the canon commit read.
+- **IC-<n>** — `<document path>`, heading "<heading>", status
+  <Accepted | …>, canon `<sha>`. <One or two plain sentences: what the
+  issue asks for that the stated text does not say.> By round:
+  <receipt time> <open | closed by decision>; …
+<or: None cited at this point. | or: Not run — <why>; see Coverage.>
 
 ### Predicted obstacles — if this became a PR (IV-02)
 
@@ -318,7 +367,7 @@ separate, individually approved human action.
 *Drafted by [lq-maintainer-agent](https://github.com/houfu/lq-maintainer-agent/blob/main/docs/bot-behavior.md)
 v<x.y.z>; reviewed and posted by @<maintainer>.*
 
-<!-- lq-maintainer-agent:receipt:v2
+<!-- lq-maintainer-agent:receipt:v3
 profile: issue
 item: <owner>/<repo>#<n>
 lane: <docs|standard|escalate>
@@ -379,6 +428,18 @@ decision:
   alignment: <accepted|adjusted|overridden|null>
   verified: <api|stated>
   feedback_logged: <true|false>
+reviewed_at: <YYYY-MM-DDTHH:MM:SSZ>
+method:
+  passes: [<anchor|quality|security|tests>, ...]
+  agent: <inline|subagent|codex-subagent|mixed>
+  time_cap_minutes: <integer|null>
+review_status: <open|parked|design-pending|decided|merged>
+supersedes: <n-a|null>
+since_last: {prior_head: <n-a|null>, section: <present|absent>}
+inconsistencies:
+  - {id: IC-<n>, document: <repo path>, anchor: <heading-slug>, doc_status: <Draft|Proposed|Accepted|Rejected|Superseded|Withdrawn|Unknown>, canon_commit: <40-hex>, state: <open|closed-by-decision>, first_head: n-a}
+rulings:
+  - {id: RL-<n>, raised_by: <contributor|maintainer|agent|canon-rule>, answer: <accepted|adjusted|overridden|deferred>, date: <YYYY-MM-DD>}
 -->
 ````
 
@@ -399,6 +460,18 @@ nothing agent-managed on the item, closed LB-02 vocabulary only. The
 optional `decision`
 block (RP-18) is shared too — absent until a maintainer rules, with
 the IV-01 vocabulary permitted in `final_outcome` on this profile.
+
+The v0.9 footer blocks (marker `receipt:v3`: `reviewed_at`, `method`,
+`review_status`, `supersedes`, `since_last`, `inconsistencies`,
+`rulings`) are defined once in `templates/receipt-pr.md`'s footer
+schema and are shared on the same additive terms — each optional,
+absent meaning the run predates v0.9, enumerated fields only, every
+tuple on one line. The issue-profile deltas are the ones the field
+rules above state: no head SHA, so `supersedes`, `since_last.prior_head`
+and each `first_head` read `n-a` (or `null` where a first review has
+nothing to point at), and an inconsistency's `state` is `open` or
+`closed-by-decision`. `rulings` and `decision` are the maintainer's
+words to the agent and are never published.
 
 ## Vulnerability-suspect carve-out — reminder
 

@@ -20,8 +20,15 @@ is missing it exits 1 (the receipt is unaffected). Run it as
 
 Input  : the rendered receipt markdown on stdin (the exact text Step 9 of
          skills/triage/SKILL.md produces -- it contains the versioned
-         `lq-maintainer-agent:receipt:v1`/`v2` footer, which is the
-         single source of truth for the structured facts).
+         `lq-maintainer-agent:receipt:v1`/`v2`/`v3` footer, which is the
+         single source of truth for the structured facts). A v1 or v2 footer
+         renders byte-for-byte as it always did; the v3 blocks (reviewed_at,
+         method, review_status, supersedes, since_last, inconsistencies,
+         rulings) are additive and optional, and a v3 footer is validated
+         strictly -- a value outside its closed vocabulary, a tuple that is
+         not on one line, or any free text fails closed (exit 1, error page)
+         rather than rendering. `rulings` is never rendered (the maintainer's
+         words to the agent, kept for resume, never published).
          Optional receipt sections, rendered when present (decided
          2026-07-26 -- the deck carries the drafts, so they are not
          separate deliverables): `### Drafted public comment` and
@@ -237,9 +244,9 @@ def _inline_dict(s):
 
 
 def extract_footer(md):
-    """Return the raw text lines inside the receipt:v1/v2 HTML comment, or None."""
+    """Return the raw text lines inside the receipt:v1/v2/v3 HTML comment, or None."""
     m = re.search(
-        r"<!--\s*lq-maintainer-agent:receipt:v[12]\s*\n(.*?)-->",
+        r"<!--\s*lq-maintainer-agent:receipt:v[123]\s*\n(.*?)-->",
         md, re.DOTALL,
     )
     return m.group(1) if m else None
@@ -1887,10 +1894,357 @@ def build_findings_body(findings, ftext_map, g, base, head_sha, filtered=0):
     return "".join(out)
 
 
+# --------------------------------------------------------------------------
+# Receipt footer v3 (templates/receipt-pr.md RP-24..RP-27, RI-16..RI-18).
+# Every block is optional and additive; a v1 or v2 footer never reaches this
+# code (read_v3 returns None unless the marker is :v3), so those decks render
+# byte-for-byte as before. A v3 footer is validated STRICTLY from its raw text,
+# line by line -- not from parse_footer's dict, which silently drops a
+# continuation line and keeps a comma part that has no colon. The footer is
+# enumerated fields only: any value outside its closed vocabulary, or any
+# free text, fails closed with a one-line reason.
+# --------------------------------------------------------------------------
+V3_PASSES = ("anchor", "quality", "security", "tests")
+V3_AGENTS = ("inline", "subagent", "codex-subagent", "mixed")
+V3_REVIEW_STATUS = ("open", "parked", "design-pending", "decided", "merged")
+V3_DOC_STATUS = ("Draft", "Proposed", "Accepted", "Rejected", "Superseded",
+                 "Withdrawn", "Unknown")
+V3_IC_STATES = ("open", "closed-by-push", "closed-by-decision")
+V3_RAISED_BY = ("contributor", "maintainer", "agent", "canon-rule")
+V3_ANSWERS = ("accepted", "adjusted", "overridden", "deferred")
+V3_IC_KEYS = ("id", "document", "anchor", "doc_status", "canon_commit", "state", "first_head")
+V3_RL_KEYS = ("id", "raised_by", "answer", "date")
+V3_TOP = ("reviewed_at", "method", "review_status", "supersedes", "since_last",
+          "inconsistencies", "rulings")
+_V3_AT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+_V3_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_V3_DOC = re.compile(r"^[A-Za-z0-9._][A-Za-z0-9._/-]*$")
+_V3_ANCHOR = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+_V3_PART = re.compile(r"^([a-z_]+):\s+([^\s,{}\[\]]+)$")
+
+IC_STATE_CAP = {
+    "open": ("Open", "g-mute",
+             "Open at the head this record reviewed."),
+    "closed-by-push": ("Closed by a push", "g-ok",
+                       "Closed by a push: a later head no longer does what the stated "
+                       "text does not say."),
+    "closed-by-decision": ("Closed by a decision", "g-ok",
+                           "Closed by a decision: the pulled record shows a decision "
+                           "that changes the stated text."),
+}
+
+
+def _v3_fail(msg):
+    raise ValueError("malformed receipt:v3 footer: " + msg)
+
+
+def footer_version(md):
+    m = re.search(r"<!--\s*lq-maintainer-agent:receipt:v([123])\s*\n", md)
+    return int(m.group(1)) if m else 0
+
+
+def _v3_valid_date(s, fmt):
+    import datetime
+    try:
+        datetime.datetime.strptime(s, fmt)
+        return True
+    except ValueError:
+        return False
+
+
+def _v3_tuple(line, keys, where):
+    """One `{key: value, ...}` tuple on ONE line, exactly the named keys, every
+    value a single token (no spaces, so no prose can ride in it)."""
+    s = line.strip()
+    if not (s.startswith("{") and s.endswith("}")):
+        _v3_fail("%s must be one {key: value, ...} tuple on a single line" % where)
+    out = {}
+    for part in s[1:-1].split(","):
+        m = _V3_PART.match(part.strip())
+        if not m:
+            _v3_fail("%s has a part that is not `key: single-token` (free text is "
+                     "not allowed in the footer): %r" % (where, part.strip()[:40]))
+        if m.group(1) in out:
+            _v3_fail("%s repeats the key %s" % (where, m.group(1)))
+        out[m.group(1)] = m.group(2)
+    if sorted(out) != sorted(keys):
+        _v3_fail("%s must carry exactly the keys %s" % (where, ", ".join(keys)))
+    return out
+
+
+def _v3_enum(val, allowed, where):
+    if val not in allowed:
+        _v3_fail("%s is not one of %s: %r" % (where, "|".join(allowed), val[:40]))
+    return val
+
+
+def _v3_sha(val, where, issue, allow_null=False):
+    if _SHA40.match(val):
+        return val
+    if allow_null and val == "null":
+        return None
+    if issue and val == "n-a":
+        return None
+    _v3_fail("%s must be a 40-hex SHA%s: %r"
+             % (where, " or null" if allow_null else "", val[:40]))
+
+
+def read_v3(md):
+    """The v3 blocks of a `receipt:v3` footer, validated, or None for any other
+    marker. Raises ValueError (clear one-line reason) on a malformed block.
+    Keys absent from the footer are absent from the result: "absent" means the
+    run predates v0.9, and is never read as "none found"."""
+    if footer_version(md) != 3:
+        return None
+    text = extract_footer(md) or ""
+    issue = bool(re.search(r"^profile:\s*issue\s*$", text, re.MULTILINE))
+    groups, cur = {}, None
+    for raw in text.splitlines():
+        if not raw.strip():
+            continue
+        indent = len(raw) - len(raw.lstrip(" "))
+        if indent == 0:
+            key, _, val = raw.strip().partition(":")
+            cur = key.strip()
+            if cur in V3_TOP:
+                if cur in groups:
+                    _v3_fail("%s appears twice" % cur)
+                groups[cur] = (val.strip(), [])
+        elif cur in V3_TOP:
+            groups[cur][1].append(raw.strip())
+    out = {}
+    for key in ("reviewed_at", "review_status", "supersedes", "since_last"):
+        if key in groups and groups[key][1]:
+            _v3_fail("%s takes a single-line value" % key)
+    if "reviewed_at" in groups:
+        v = groups["reviewed_at"][0]
+        if not _V3_AT.match(v) or not _v3_valid_date(v, "%Y-%m-%dT%H:%M:%SZ"):
+            _v3_fail("reviewed_at must be a UTC ISO 8601 time to the second "
+                     "(YYYY-MM-DDTHH:MM:SSZ): %r" % v[:40])
+        out["reviewed_at"] = v
+    if "review_status" in groups:
+        out["review_status"] = _v3_enum(groups["review_status"][0], V3_REVIEW_STATUS,
+                                        "review_status")
+    if "supersedes" in groups:
+        out["supersedes"] = _v3_sha(groups["supersedes"][0], "supersedes", issue, True)
+    if "since_last" in groups:
+        t = _v3_tuple(groups["since_last"][0], ("prior_head", "section"), "since_last")
+        out["since_last"] = {
+            "prior_head": _v3_sha(t["prior_head"], "since_last.prior_head", issue, True),
+            "section": _v3_enum(t["section"], ("present", "absent"), "since_last.section")}
+    if "method" in groups:
+        val, kids = groups["method"]
+        if val:
+            _v3_fail("method must be a block of indented keys")
+        meth = {}
+        for line in kids:
+            k, _, v = line.partition(":")
+            k, v = k.strip(), v.strip()
+            if k in meth:
+                _v3_fail("method.%s appears twice" % k)
+            if k == "passes":
+                if not (v.startswith("[") and v.endswith("]")):
+                    _v3_fail("method.passes must be an inline list")
+                items = [x.strip() for x in v[1:-1].split(",") if x.strip()]
+                for it in items:
+                    _v3_enum(it, V3_PASSES, "method.passes entry")
+                if len(set(items)) != len(items):
+                    _v3_fail("method.passes repeats a pass")
+                meth[k] = items
+            elif k == "agent":
+                meth[k] = _v3_enum(v, V3_AGENTS, "method.agent")
+            elif k == "time_cap_minutes":
+                if v == "null":
+                    meth[k] = None
+                elif re.match(r"^[1-9]\d{0,3}$", v):
+                    meth[k] = int(v)
+                else:
+                    _v3_fail("method.time_cap_minutes must be a whole number or null: %r"
+                             % v[:40])
+            else:
+                _v3_fail("method has an unknown key: %r" % k[:40])
+        out["method"] = meth
+    for key, keys in (("inconsistencies", V3_IC_KEYS), ("rulings", V3_RL_KEYS)):
+        if key not in groups:
+            continue
+        val, kids = groups[key]
+        if val == "[]" and not kids:
+            out[key] = []
+            continue
+        if val:
+            _v3_fail("%s must be `[]` or a list of one-line tuples" % key)
+        rows, ids = [], set()
+        for line in kids:
+            if not line.startswith("- "):
+                _v3_fail("%s holds only `- {...}` entries, one per line" % key)
+            t = _v3_tuple(line[2:], keys, "%s entry" % key)
+            if t["id"] in ids:
+                _v3_fail("%s repeats the id %s" % (key, t["id"]))
+            ids.add(t["id"])
+            if key == "inconsistencies":
+                if not re.match(r"^IC-\d{1,4}$", t["id"]):
+                    _v3_fail("inconsistency id must look like IC-1: %r" % t["id"][:20])
+                d = t["document"]
+                if not _V3_DOC.match(d) or ".." in d or "--" in d:
+                    _v3_fail("inconsistency document must be a plain repo path: %r" % d[:60])
+                if not _V3_ANCHOR.match(t["anchor"]):
+                    _v3_fail("inconsistency anchor must be a lower-case slug "
+                             "([a-z0-9-]+, no `--`): %r" % t["anchor"][:40])
+                _v3_enum(t["doc_status"], V3_DOC_STATUS, "inconsistency doc_status")
+                _v3_sha(t["canon_commit"], "inconsistency canon_commit", False)
+                _v3_enum(t["state"], V3_IC_STATES, "inconsistency state")
+                t["first_head"] = _v3_sha(t["first_head"], "inconsistency first_head", issue)
+            else:
+                if not re.match(r"^RL-\d{1,4}$", t["id"]):
+                    _v3_fail("ruling id must look like RL-1: %r" % t["id"][:20])
+                _v3_enum(t["raised_by"], V3_RAISED_BY, "ruling raised_by")
+                _v3_enum(t["answer"], V3_ANSWERS, "ruling answer")
+                if not _V3_DATE.match(t["date"]) or not _v3_valid_date(t["date"], "%Y-%m-%d"):
+                    _v3_fail("ruling date must be YYYY-MM-DD: %r" % t["date"][:20])
+            rows.append(t)
+        out[key] = rows
+    return out
+
+
+def v3_provenance(md):
+    """Extra provenance rows for a v3 footer: when the review ran, and how
+    (the method line). '' on v1/v2 -- the footer block stays byte-identical."""
+    v3 = read_v3(md)
+    if not v3:
+        return ""
+    out = []
+    if v3.get("reviewed_at"):
+        out.append('<dt>Reviewed at</dt><dd>%s UTC</dd>'
+                   % esc(v3["reviewed_at"][:-1].replace("T", " ")))
+    m = v3.get("method")
+    if m is not None:
+        bits = []
+        if m.get("passes") is not None:
+            bits.append("passes: " + (", ".join(m["passes"]) or "none"))
+        if m.get("agent"):
+            bits.append("run: " + m["agent"])
+        if "time_cap_minutes" in m:
+            bits.append("time cap: %s" % ("%d min" % m["time_cap_minutes"]
+                                           if m["time_cap_minutes"] else "none"))
+        out.append('<dt>Method</dt><dd>%s</dd>' % esc(" · ".join(bits) or "not stated"))
+    if v3.get("review_status"):
+        out.append('<dt>Review status</dt><dd>%s</dd>' % esc(v3["review_status"]))
+    return "".join(out)
+
+
+def _short8(sha):
+    return (sha or "")[:8]
+
+
+def build_since_last_card(md, base):
+    """'Since last review' -- the visible `### Since last review` section as its
+    own card (RP-24 / RI-16). The footer's `since_last` only says whether the
+    section exists and which head the last round reviewed; the prose lives in
+    the body. '' on v1/v2, and on a v3 footer with neither the section nor a
+    `since_last` claim."""
+    v3 = read_v3(md)
+    if not v3:
+        return ""
+    sl = v3.get("since_last")
+    raw = extract_section(md, r"Since last review")
+    if not raw and not (sl and sl["section"] == "present"):
+        return ""
+    prior = sl["prior_head"] if sl else None
+    tag = ("since head %s" % _short8(prior)) if prior else "first review of this item"
+    out = ['<section class="card grounding g-ref since-last"><h2>Since last review</h2>',
+           '<p class="intro">What changed between the last reviewed head and this one, and '
+           'where each earlier finding now stands. <span class="tag g-mute">%s</span></p>'
+           % esc(tag)]
+    if not raw:
+        out.append('<p class="intro">The footer lists this section, but the visible record '
+                   'has none. Read the record itself.</p>')
+    else:
+        paras, items = [], []
+        for line in raw.splitlines():
+            s_ = line.strip()
+            if not s_:
+                continue
+            html_, _ = render_linked(s_[2:].strip() if s_.startswith("- ") else s_, base)
+            (items if s_.startswith("- ") else paras).append(html_)
+        if paras:
+            out.append('<p class="intro">%s</p>' % " ".join(paras))
+        if items:
+            out.append('<ul>%s</ul>' % "".join('<li>%s</li>' % x for x in items))
+    out.append('</section>')
+    return "".join(out)
+
+
+def parse_inconsistency_body(md, base):
+    """(raw section, id -> rendered explanation), from the `### Inconsistencies
+    with stated positions` bullets (`- **IC-<n>** ...`). The footer carries the
+    citation and state; the sentences live here, where free text belongs."""
+    raw = extract_section(md, r"Inconsistencies with stated positions")
+    out = {}
+    for line in raw.splitlines():
+        m = re.match(r"^-\s+\*\*(IC-\d+)\*\*\s*[—–:-]?\s*(.*)$", line.strip())
+        if m:
+            out[m.group(1)] = render_linked(m.group(2), base)[0]
+    return raw, out
+
+
+def build_inconsistencies_card(md, base):
+    """'Inconsistencies with stated positions' (RP-25 / RI-17, rules/inconsistency.md
+    IC-01..): the footer's cited positions, with state per item, over the body's
+    explanations. It cites and never judges: no verdict, no recommendation, no
+    question for any committee, and nothing that reads as a reason to merge,
+    close or table the item. '' on v1/v2 and when neither the footer block nor
+    the section is present."""
+    v3 = read_v3(md)
+    if not v3:
+        return ""
+    raw, expl = parse_inconsistency_body(md, base)
+    rows = v3.get("inconsistencies")
+    if rows is None and not raw:
+        return ""
+    rows = rows or []
+    canon = base if base.endswith("/") else base + "/"
+    n_open = sum(1 for t in rows if t["state"] == "open")
+    out = ['<section class="card grounding g-ref inconsistencies">'
+           '<h2>Inconsistencies with stated positions</h2>']
+    head = ("%d cited: %d open, %d closed." % (len(rows), n_open, len(rows) - n_open)
+            if rows else "None cited at this head.")
+    out.append('<p class="intro">%s Each entry cites accepted text at the canon commit read '
+               'and says what the change does that the text does not. It is cited, not '
+               'judged: a conflict with the stated text is not automatically wrong, and what '
+               'to do about it is for people to decide.</p>' % esc(head))
+    seen, items = set(), []
+    for t in rows:
+        seen.add(t["id"])
+        label, cls, gloss = IC_STATE_CAP[t["state"]]
+        url = "%sblob/%s/%s#%s" % (canon, t["canon_commit"], t["document"], t["anchor"])
+        doc = ('<a href="%s"><code>%s</code></a>' % (html.escape(url, quote=True), esc(t["document"]))
+               if _url_allowed(url, base) else '<code>%s</code>' % esc(t["document"]))
+        cite = ('%s, heading <code>%s</code>, status %s, canon commit <code>%s</code>'
+                % (doc, esc(t["anchor"]), esc(t["doc_status"]), esc(_short8(t["canon_commit"]))))
+        first = ("first seen at head <code>%s</code>" % esc(_short8(t["first_head"]))
+                 if t["first_head"] else "first seen in this record")
+        text = expl.get(t["id"])
+        why = (text if text else
+               "<em>The explanation is not in the visible record. Read the record itself.</em>")
+        items.append('<li><span class="refk">%s</span> %s <span class="tag %s" title="%s">%s</span>'
+                     '<div>%s</div><div>%s</div></li>'
+                     % (esc(t["id"]), cite, cls, esc(gloss), esc(label), first, why))
+    for iid, text in expl.items():
+        if iid not in seen:
+            items.append('<li><span class="refk">%s</span> <em>Named in the record but not in '
+                         'the footer, so its state is not recorded here.</em><div>%s</div></li>'
+                         % (esc(iid), text))
+    if items:
+        out.append('<ul>%s</ul>' % "".join(items))
+    out.append('</section>')
+    return "".join(out)
+
+
 def build_deck(md, g, below=None):
     r = parse_footer(extract_footer(md) or "")
     if not r.get("lane") or not isinstance(r.get("pinned"), dict):
         raise ValueError("no parseable receipt:v1/v2 footer (missing lane/pinned)")
+    read_v3(md)          # a malformed v3 footer fails closed, before any card is built
 
     base = repo_base()
     if r.get("profile") == "issue":
@@ -2209,6 +2563,11 @@ def build_deck(md, g, below=None):
     uat_html = build_uat_card(uat, md, g, base)
     A(uat_html)
 
+    # ---- spine 3b: v3 only (RP-24/RP-25) -- what changed since the last round
+    # and the stated positions this change is inconsistent with. '' on v1/v2.
+    A(build_since_last_card(md, base))
+    A(build_inconsistencies_card(md, base))
+
     # ---- spine 4: findings — VISIBLE, never behind a click (v0.7.2 §4) ----
     # Structured per L-33 (v0.7.3): a scan strip, then one action-first card
     # per finding — where / change / why, the drafted replacement verbatim,
@@ -2387,6 +2746,7 @@ def build_deck(md, g, below=None):
     A('<dt>Canon SHA</dt><dd>%s</dd>' % _sanidd(pinned.get("canon_sha")))
     A('<dt>Agent version</dt><dd>%s</dd>' % _sanidd(pinned.get("agent_version")))
     A('<dt>Model</dt><dd>%s</dd>' % _sanidd(pinned.get("model_id")))
+    A(v3_provenance(md))
     A('</dl>')
     A('<p>Rendered by lq-maintainer-agent v%s renderer. Nothing here was posted, '
       'merged, or filed by the agent; a human decides, every time.</p>'
@@ -2724,6 +3084,10 @@ def build_issue_deck(r, md, g, base):
     # rides underneath it, labelled, where both exist.
     A(build_decision_card(md, base, _issue_decision_line(reco, held, num)))
 
+    # ---- spine 3b: v3 only (RI-16/RI-17) -- '' on v1/v2 ----
+    A(build_since_last_card(md, base))
+    A(build_inconsistencies_card(md, base))
+
     # ---- spine 4: findings — VISIBLE (issues may carry them) ----
     # Same structured rendering as the PR profile (v0.7.3). An issue receipt
     # carries no reviewed head SHA, so a finding's location renders as text
@@ -2808,6 +3172,7 @@ def build_issue_deck(r, md, g, base):
     A('<dt>Canon SHA</dt><dd>%s</dd>' % _sanidd(pinned.get("canon_sha")))
     A('<dt>Agent version</dt><dd>%s</dd>' % _sanidd(pinned.get("agent_version")))
     A('<dt>Model</dt><dd>%s</dd>' % _sanidd(pinned.get("model_id")))
+    A(v3_provenance(md))
     A('</dl>')
     A('<p>Rendered by lq-maintainer-agent v%s renderer. Nothing here was filed, '
       'labelled, closed, or posted by the agent; a human decides, every time.</p>'
