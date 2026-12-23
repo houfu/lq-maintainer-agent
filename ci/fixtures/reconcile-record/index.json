@@ -1,0 +1,83 @@
+{
+  "schema": "lq-maintainer-agent:record:v1",
+  "generated_at": "2026-12-23T08:00:00Z",
+  "canon": {
+    "repo": "example/canon",
+    "ref": "main",
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "community": {
+    "repo": "example/community",
+    "ref": "main",
+    "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "adrs": [
+    {
+      "number": "0102",
+      "path": "docs/adr/0102-topic-0102.md",
+      "title": "Pipe | title",
+      "status": "Superseded",
+      "status_raw": "Superseded",
+      "status_date": null,
+      "decided_on": "2026-05-01",
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [],
+      "superseded_by": [
+        "0103"
+      ]
+    },
+    {
+      "number": "0101",
+      "path": "docs/adr/0101-topic-0101.md",
+      "title": "First",
+      "status": "Accepted",
+      "status_raw": "Accepted",
+      "status_date": null,
+      "decided_on": "2026-04-01",
+      "minutes_link": "https://example.invalid/m/1",
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [],
+      "superseded_by": []
+    },
+    {
+      "number": "0103",
+      "path": "docs/adr/0103-topic-0103.md",
+      "title": "Topic 0103",
+      "status": "Accepted",
+      "status_raw": "Accepted",
+      "status_date": null,
+      "decided_on": null,
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [
+        "0102"
+      ],
+      "superseded_by": []
+    },
+    {
+      "number": "0103",
+      "path": "docs/adr/0103-twin.md",
+      "title": "Twin",
+      "status": "Draft",
+      "status_raw": "Accepted",
+      "status_date": null,
+      "decided_on": null,
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [],
+      "superseded_by": []
+    }
+  ],
+  "mini_prds": [],
+  "decisions": [],
+  "meetings": []
+}

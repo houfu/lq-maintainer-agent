@@ -1,0 +1,34 @@
+{
+  "schema": "lq-maintainer-agent:record:v1",
+  "generated_at": "2026-12-23T08:00:00Z",
+  "canon": {
+    "repo": "example/canon",
+    "ref": "main",
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "community": {
+    "repo": "example/community",
+    "ref": "main",
+    "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "adrs": [
+    {
+      "number": "0103",
+      "path": "docs/adr/0103-topic-0103.md",
+      "title": "Topic 0103",
+      "status": "Accepted",
+      "status_raw": "Accepted",
+      "status_date": null,
+      "decided_on": null,
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [],
+      "superseded_by": []
+    }
+  ],
+  "mini_prds": [],
+  "decisions": [],
+  "meetings": []
+}

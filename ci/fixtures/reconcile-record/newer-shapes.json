@@ -1,0 +1,137 @@
+{
+  "schema": "lq-maintainer-agent:record:v1",
+  "generated_at": "2026-12-23T08:00:00Z",
+  "canon": {
+    "repo": "example/canon",
+    "ref": "main",
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "community": {
+    "repo": "example/community",
+    "ref": "main",
+    "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "adrs": [
+    {
+      "number": "0101",
+      "path": "docs/adr/0101-topic-0101.md",
+      "title": null,
+      "status": "Accepted",
+      "status_raw": "Accepted",
+      "status_date": null,
+      "decided_on": "2026-09-02",
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": null,
+      "superseded_by": null,
+      "extra_key": true
+    },
+    {
+      "number": "0102",
+      "path": "docs/adr/0102-topic-0102.md",
+      "title": "Topic 0102",
+      "status": "Proposed",
+      "status_raw": "Proposed",
+      "status_date": null,
+      "decided_on": null,
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": null,
+      "header_shape": "plain",
+      "supersedes": [],
+      "superseded_by": []
+    }
+  ],
+  "mini_prds": [
+    {
+      "path": "docs/contribute/mini-prds/a.md",
+      "title": null,
+      "status": "Accepted",
+      "status_raw": null,
+      "header_shape": "blockquote",
+      "owner_present": false,
+      "mentor_present": true,
+      "linked_issue_present": false
+    },
+    {
+      "path": "docs/contribute/mini-prds/b.md",
+      "title": "B",
+      "status": "Unknown",
+      "status_raw": "x",
+      "header_shape": "table",
+      "owner_present": true,
+      "mentor_present": false,
+      "linked_issue_present": true
+    }
+  ],
+  "decisions": [
+    {
+      "row": 1,
+      "date": null,
+      "decision": null,
+      "canonical_raw": null,
+      "minutes_path": null,
+      "status_raw": null,
+      "adr_numbers": [
+        "0101"
+      ],
+      "pr_numbers": [],
+      "provisional": false,
+      "minutes_only": false
+    },
+    {
+      "row": 2,
+      "date": "2026-09-02",
+      "decision": "d",
+      "canonical_raw": "c",
+      "minutes_path": null,
+      "status_raw": null,
+      "adr_numbers": [
+        "0102"
+      ],
+      "pr_numbers": [],
+      "provisional": true,
+      "minutes_only": false
+    },
+    {
+      "row": 3,
+      "date": "2026-09-02",
+      "decision": "d",
+      "canonical_raw": "c",
+      "minutes_path": null,
+      "status_raw": null,
+      "adr_numbers": [
+        null
+      ],
+      "pr_numbers": [],
+      "provisional": false,
+      "minutes_only": false
+    }
+  ],
+  "meetings": [
+    {
+      "date": "2026-09-02",
+      "path": "meetings/2026-09-02-weekly/notes.md",
+      "decisions_section_present": true,
+      "adr_numbers": null,
+      "records_no_acceptances": null
+    }
+  ],
+  "warnings": [
+    {
+      "code": "x",
+      "path": null
+    }
+  ],
+  "warning_counts": {
+    "x": 1
+  },
+  "counts": {
+    "adrs": 2
+  },
+  "future_key": {
+    "a": 1
+  }
+}

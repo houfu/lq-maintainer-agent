@@ -1,0 +1,147 @@
+{
+  "schema": "lq-maintainer-agent:record:v1",
+  "generated_at": "2026-12-23T08:00:00Z",
+  "canon": {
+    "repo": "example/canon",
+    "ref": "main",
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "community": {
+    "repo": "example/community",
+    "ref": "main",
+    "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "adrs": [
+    {
+      "number": "0114",
+      "path": "docs/adr/0114-topic-0114.md",
+      "title": "Topic 0114",
+      "status": "Accepted",
+      "status_raw": "Accepted",
+      "status_date": "2026-10-04",
+      "decided_on": "2026-10-04",
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [],
+      "superseded_by": []
+    },
+    {
+      "number": "0115",
+      "path": "docs/adr/0115-topic-0115.md",
+      "title": "Topic 0115",
+      "status": "Accepted",
+      "status_raw": "Accepted",
+      "status_date": "2026-10-04",
+      "decided_on": "2026-10-04",
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [],
+      "superseded_by": []
+    },
+    {
+      "number": "0116",
+      "path": "docs/adr/0116-topic-0116.md",
+      "title": "Topic 0116",
+      "status": "Accepted",
+      "status_raw": "Accepted",
+      "status_date": "2026-10-04",
+      "decided_on": "2026-10-04",
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [],
+      "superseded_by": []
+    },
+    {
+      "number": "0117",
+      "path": "docs/adr/0117-topic-0117.md",
+      "title": "Topic 0117",
+      "status": "Accepted",
+      "status_raw": "Accepted",
+      "status_date": "2026-10-04",
+      "decided_on": "2026-10-04",
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [],
+      "superseded_by": []
+    },
+    {
+      "number": "0118",
+      "path": "docs/adr/0118-topic-0118.md",
+      "title": "Topic 0118",
+      "status": "Accepted",
+      "status_raw": "Accepted",
+      "status_date": "2026-10-04",
+      "decided_on": "2026-10-04",
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [],
+      "superseded_by": []
+    },
+    {
+      "number": "0119",
+      "path": "docs/adr/0119-topic-0119.md",
+      "title": "Topic 0119",
+      "status": "Accepted",
+      "status_raw": "Accepted",
+      "status_date": "2026-10-04",
+      "decided_on": "2026-10-04",
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [],
+      "superseded_by": []
+    },
+    {
+      "number": "0120",
+      "path": "docs/adr/0120-topic-0120.md",
+      "title": "Topic 0120",
+      "status": "Accepted",
+      "status_raw": "Accepted",
+      "status_date": "2026-10-04",
+      "decided_on": "2026-10-04",
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [],
+      "superseded_by": []
+    }
+  ],
+  "mini_prds": [],
+  "decisions": [
+    {
+      "row": 1,
+      "date": "2026-09-02",
+      "decision": "d",
+      "canonical_raw": "c",
+      "minutes_path": "meetings/2026-09-02-weekly/notes.md",
+      "status_raw": "Accepted",
+      "adr_numbers": [
+        "0101"
+      ],
+      "pr_numbers": [],
+      "provisional": false,
+      "minutes_only": false
+    }
+  ],
+  "meetings": [
+    {
+      "date": "2026-10-04",
+      "path": "meetings/2026-10-04-weekly/notes.md",
+      "decisions_section_present": true,
+      "adr_numbers": [],
+      "records_no_acceptances": true
+    }
+  ]
+}

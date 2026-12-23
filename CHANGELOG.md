@@ -9,6 +9,48 @@ are recorded in [docs/design/](docs/design/); this file is the
 maintainer-facing summary of what shipped, not the rationale of
 record.
 
+## [Unreleased]
+
+Work toward v0.9: one shared record that every skill reads at its start
+and that people hand work into. The agent reads, advises and prepares
+each write as one command for a person with the right to make it. It
+never pushes and never decides. No version bump here; the release does
+that.
+
+### Pull and reconcile — the agent reads what the committee has decided
+
+`rules/pull.md` PL-01..PL-09 (new); `rules/loading.md` LD-02 (one
+entry). Until now the agent could not tell an accepted ADR from a
+proposed one: it read ADR text from canon and never read the committee's
+decision log or minutes.
+
+- `skills/triage/scripts/pull-record.sh` reads ADR statuses and
+  mini-PRDs from canon, and the decision log and minutes from the
+  community repository, each at a commit resolved first, and writes
+  `record.json` with both pins. It reads by a named remote or by
+  read-only `gh`, never by URL. It reads the three ADR header shapes the
+  project has used, mini-PRD headers written as a blockquote or a table,
+  and a decision log split into blocks. What it cannot read stays
+  `Unknown` with its raw words and a counted warning.
+- `skills/triage/scripts/reconcile-record.sh` reads that record and
+  states where the three sources disagree: an accepted ADR with no log
+  row (split into accepted before the log began, undated, and accepted
+  since), an acceptance date the minutes do not carry, a log row with no
+  merged ADR, a number used twice, a provisional number, a Proposed ADR
+  the record relies on, an unreadable status, and an accepted ADR that
+  names no deciding body. It also prints the ADR index and the next free
+  number. It words no recommendation and no question.
+- In minutes, only a sentence in the decisions section saying that no
+  vote, acceptance or decision was recorded counts as "no acceptances";
+  a missing vote tally does not. A decision-maker named on its own
+  header line (`Decided by`, `Decision-makers`, `Approval record`)
+  counts as named.
+- Tests: `ci/scripts/test-pull-record.sh`,
+  `ci/scripts/test-reconcile-record.sh`, run by the new
+  `record-tools-test` workflow. Fixtures are synthetic.
+
+No skill calls these yet; the wiring is a later change in this series.
+
 ## [0.8.0] — 2026-11-09
 
 Four strands, one design delta
