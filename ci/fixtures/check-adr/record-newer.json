@@ -1,0 +1,28 @@
+{
+  "schema": "lq-maintainer-agent:record:v1",
+  "generated_at": "2026-12-23T08:00:00Z",
+  "canon": {"repo": "example/canon", "ref": "main", "commit": "0000000000000000000000000000000000000001"},
+  "community": {"repo": "example/community", "ref": "main", "commit": "0000000000000000000000000000000000000002"},
+  "warnings": ["synthetic warning"],
+  "warning_counts": {"synthetic": 1},
+  "counts": {"adrs": 1, "decisions": 2},
+  "adrs": [
+    {"number": "0110", "path": "docs/adr/0110-twin.md", "title": null, "status": "Accepted", "status_raw": null,
+     "status_date": null, "decided_on": null, "minutes_link": null, "header_shape": "bold-lines",
+     "supersedes": null, "superseded_by": null}
+  ],
+  "mini_prds": [
+    {"path": "docs/contribute/mini-prds/a.md", "title": "x", "status": "Unknown", "status_raw": null,
+     "header_shape": "blockquote", "mentor_present": false, "owner_present": false},
+    {"path": "docs/contribute/mini-prds/b.md", "title": "x", "status": "Accepted", "status_raw": "x",
+     "header_shape": "table", "mentor_present": true, "owner_present": false}
+  ],
+  "decisions": [
+    {"row": 1, "date": "2026-09-20", "decision": null, "status_raw": null, "minutes_path": null,
+     "adr_numbers": ["0140"], "provisional": false},
+    {"row": 2, "date": null, "decision": "x", "status_raw": null, "minutes_path": null, "adr_numbers": null}
+  ],
+  "meetings": [
+    {"date": "2026-10-01", "path": "m/notes.md", "adr_numbers": null, "records_no_acceptances": null}
+  ]
+}

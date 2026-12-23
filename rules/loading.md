@@ -63,6 +63,8 @@ bytes, later, and only the ones that bear.
   (Step 9 only, and never a routing input — `LB-01`), `issues` (one
   class per issue), `decision-scoping` (escalated items only, already
   conditional under `D-00`), `milestones` (scoped runs only),
+  `adr-check` (only when a pull request changes an ADR or a mini-PRD —
+  `AK-01`; under the size floor, so it then loads whole, `LD-03`),
   `publishing` (the finalize step only, when a maintainer asks to see
   what the next site refresh would publish — `PB-10`; nothing in it
   reads into a judgment, `PB-14`).

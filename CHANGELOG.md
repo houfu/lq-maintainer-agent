@@ -51,6 +51,36 @@ decision log or minutes.
 
 No skill calls these yet; the wiring is a later change in this series.
 
+### One check for an ADR or a mini-PRD, and one header shape
+
+`rules/adr-check.md` AK-01..AK-09 (new); `templates/adr.md`,
+`templates/mini-prd.md` (new). The project's 46 ADRs carry their status
+in three header shapes and its mini-PRDs in two more, and nothing checked
+a header against the committee's record.
+
+- `skills/triage/scripts/check-adr.sh` is one self-contained file a
+  contributor can run before opening a pull request. It checks the
+  header fields, the status word (Draft, Proposed, Accepted, Rejected,
+  Superseded, Withdrawn) and the number. Given the pulled record it also
+  checks that the number clashes with no other ADR, that an Accepted
+  status has a decision-log row or a minutes entry behind it, and that a
+  Proposed status does not contradict the log. An ADR accepted before
+  the log began is warned, not failed. `--legacy` reads the older header
+  shapes and turns shape problems into warnings. It gives no opinion on
+  the content of a decision.
+- The two templates fix one header shape: one `- **Field:** value` line
+  per field. "Decided by" names a body, never a person.
+- `templates/lq-ai-ci/` holds a workflow and a note for running the same
+  check in the project's own CI. It is a template. Nothing here installs
+  it; adopting it is the committee's call.
+- The CI template runs the base branch's copy of the check, so a pull
+  request cannot change the check that judges it. The mini-PRD template
+  has a "Decision asked" slot. The folders the check names are `canon:`
+  keys in `rules/canon-map.md`. The check's messages say a
+  person gives the number at merge; the rules no longer cite an ADR
+  index file, which the project does not have.
+- Tests: `ci/scripts/test-check-adr.sh`, added to `record-tools-test`.
+
 ## [0.8.0] — 2026-11-09
 
 Four strands, one design delta

@@ -16,6 +16,10 @@
 #                             finding kind, the ADR index, the next free
 #                             number, and that the output words no
 #                             recommendation.
+#   test-check-adr.sh         skills/triage/scripts/check-adr.sh
+#                             (rules/adr-check.md AK-NN): header fields,
+#                             status words, numbers, the checks against the
+#                             pulled record, and the two templates.
 #
 # NOTE — file location (§3.1): GitHub Actions only discovers workflows under
 # .github/workflows/. ci/ is the reviewed source of truth; a byte-identical
@@ -34,6 +38,11 @@ on:
       - "skills/triage/scripts/reconcile-record.sh"
       - "ci/scripts/test-pull-record.sh"
       - "ci/scripts/test-reconcile-record.sh"
+      - "skills/triage/scripts/check-adr.sh"
+      - "ci/scripts/test-check-adr.sh"
+      - "ci/fixtures/check-adr/**"
+      - "templates/adr.md"
+      - "templates/mini-prd.md"
       - "ci/fixtures/pull-record/**"
       - "ci/fixtures/reconcile-record/**"
       - "ci/record-tools-test.yml"
@@ -72,3 +81,8 @@ jobs:
         run: |
           set -euo pipefail
           sh ci/scripts/test-reconcile-record.sh
+
+      - name: Run the ADR and mini-PRD check tests
+        run: |
+          set -euo pipefail
+          sh ci/scripts/test-check-adr.sh

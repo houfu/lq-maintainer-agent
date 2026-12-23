@@ -1,0 +1,73 @@
+# Offered to lq-ai as a pull request by a person. Copy to
+# .github/workflows/adr-check.yml and copy check-adr.sh to scripts/check-adr.sh.
+# See README.md in this folder. No third-party action is used, so there is
+# nothing to pin: the repository is fetched with git, and the only code that
+# runs is check-adr.sh (python3 standard library). The copy that runs is the
+# base branch's, so a pull request cannot change the check that judges it;
+# the pull request's own copy runs only when the base branch has none yet.
+name: ADR check
+
+on:
+  pull_request:
+    paths:
+      - "docs/adr/**"
+      - "docs/contribute/mini-prds/**"
+      - "scripts/check-adr.sh"
+
+permissions:
+  contents: read
+
+jobs:
+  adr-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CHECK_ADR: scripts/check-adr.sh
+    steps:
+      - name: Fetch the merge commit and its base
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}"
+          AUTH="$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c "http.extraheader=AUTHORIZATION: basic ${AUTH}" fetch -q --depth=2 origin "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+
+      - name: Take the check from the base branch
+        run: |
+          set -eu
+          if git cat-file -e "HEAD^1:${CHECK_ADR}" 2>/dev/null; then
+            git show "HEAD^1:${CHECK_ADR}" > "${RUNNER_TEMP}/check-adr.sh"
+          else
+            cp "${CHECK_ADR}" "${RUNNER_TEMP}/check-adr.sh"
+          fi
+          echo "CHECK_ADR=${RUNNER_TEMP}/check-adr.sh" >> "${GITHUB_ENV}"
+
+      - name: Every ADR as it would stand after this merge, older shapes allowed
+        run: sh "$CHECK_ADR" --all docs/adr --legacy
+
+      - name: Files this pull request adds or changes
+        run: |
+          set -eu
+          status=0
+          git diff --name-status --diff-filter=AM HEAD^1 HEAD > "${RUNNER_TEMP}/changed.txt"
+          while IFS="$(printf '\t')" read -r flag path; do
+            case "$path" in
+              docs/adr/README.md) continue ;;
+              docs/adr/*.md) kind=adr ;;
+              docs/contribute/mini-prds/*.md) kind=mini-prd ;;
+              *) continue ;;
+            esac
+            # An added file is held to the current header in full.
+            # A changed older file is held to it only if it already uses it.
+            if [ "$flag" = "A" ] || grep -q '^- \*\*\(Number\|Delivery\):\*\*' "$path"; then
+              echo "== strict: $path"
+              sh "$CHECK_ADR" "$path" --kind "$kind" || status=1
+            elif [ "$kind" = "adr" ]; then
+              echo "== legacy: $path"
+              sh "$CHECK_ADR" "$path" --kind "$kind" --legacy || status=1
+            fi
+          done < "${RUNNER_TEMP}/changed.txt"
+          exit "$status"

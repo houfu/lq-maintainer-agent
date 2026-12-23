@@ -1,0 +1,19 @@
+{
+  "schema": "lq-maintainer-agent:record:v1",
+  "generated_at": "2026-12-23T08:00:00Z",
+  "canon": {"repo": "example/canon", "ref": "main", "commit": "0000000000000000000000000000000000000001"},
+  "community": {"repo": "example/community", "ref": "main", "commit": "0000000000000000000000000000000000000002"},
+  "adrs": [
+    {"number": "0101", "path": "docs/adr/0101-existing.md", "title": "x", "status": "Accepted"},
+    {"number": "0110", "path": "docs/adr/0110-twin.md", "title": "x", "status": "Proposed"}
+  ],
+  "mini_prds": [],
+  "decisions": [
+    {"row": 1, "date": "2026-09-20", "decision": "x", "status_raw": "Accepted", "adr_numbers": ["0120"], "provisional": false},
+    {"row": 2, "date": "2026-09-21", "decision": "x", "status_raw": "Accepted", "adr_numbers": ["0121"], "provisional": false}
+  ],
+  "meetings": [
+    {"date": "2026-10-01", "path": "meetings/m/notes.md", "adr_numbers": ["0122"], "records_no_acceptances": false},
+    {"date": "2026-10-02", "path": "meetings/n/notes.md", "adr_numbers": ["0123"], "records_no_acceptances": true}
+  ]
+}
