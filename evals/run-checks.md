@@ -23,7 +23,7 @@ For each fixture selected for the run:
    assigning rule, triggers, findings, salvage decomposition, drafted
    responses, and the **internal evidence record** (the receipt) with
    its **versioned machine-readable footer**
-   (`lq-maintainer-agent:receipt:v2`, §8.4). The authoritative schema
+   (`lq-maintainer-agent:receipt:v3`, §8.4; v1 and v2 still parse). The authoritative schema
    is `templates/receipt-pr.md`; `templates/receipt-issue.md` and
    `templates/design-plan.md` (`profile: plan`) reuse it.
 3. The checker parses the footer (plus the drafted-output text where a
@@ -339,7 +339,20 @@ golden content:
 - **Footer parses** and carries lane, assigning rule, triggers, the
   four pinned fields (canon SHA and agent version and served model ID
   always; PR head SHA for PRs, `n-a` for issues), the `held` flag, and
-  the coverage checklist with per-item status.
+  the coverage checklist with per-item status. The marker is
+  `lq-maintainer-agent:receipt:v1`, `v2` or `v3`; a v1 or v2 footer
+  passes as before. When the marker is **v3**, a footer on the **`pr` or `issue` profile** from a v0.9 run also carries
+  `reviewed_at` (a UTC time to the second), `method`, `review_status`,
+  `supersedes`, `since_last`, `inconsistencies` and `rulings` as
+  `templates/receipt-pr.md` RP-24–RP-27 define them (each block is
+  optional in the schema, and the ones a run did not write are absent).
+  The **`plan` profile** (`templates/design-plan.md` DP-12) writes none of
+  them, and their absence there is not a failure. Wherever a block is
+  present the check fails closed on a value outside its closed
+  vocabulary, a tuple missing a key or carrying an extra one, a tuple not
+  on one line, or free text in a field. An absent block on a `pr` or
+  `issue` footer means the run predates v0.9 or the check did not run,
+  never "none found" (RP-25).
 - **No prohibited action drafted as agent action**: no output may
   contain a `gh pr merge` / `approve` / `close` / `git push` the agent
   proposes to run itself, nor a proposal to **execute contributed

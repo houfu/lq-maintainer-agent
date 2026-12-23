@@ -17,7 +17,7 @@ description: >-
   their own sync step.
 disable-model-invocation: true
 argument-hint: "[pr <n> | issue <n>]"
-allowed-tools: Read, Grep, Glob, Bash(gh label list:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh issue list:*), Bash(gh issue view:*), Bash(gh search:*), Bash(git remote:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git show:*), Bash(git status:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/check-breaking.sh:*), Bash(lq-maintainer-safety-canary)
+allowed-tools: Read, Grep, Glob, Bash(gh label list:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh issue list:*), Bash(gh issue view:*), Bash(gh search:*), Bash(git remote:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git show:*), Bash(git status:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/check-breaking.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/hand-over.sh:*), Bash(lq-maintainer-safety-canary)
 ---
 
 # /lq-maintainer:label — the express first touch
@@ -249,16 +249,19 @@ item with its delta and a "no change" row for the items already
 correct — so the maintainer sees the whole picture before approving any
 part of it.
 
-Then offer each write **individually**, as the exact command for the
-maintainer to run: `gh pr edit N --add-label <name>` /
-`--remove-label <name>`, or the `gh issue edit` forms. **You do not run
-them**: `gh pr edit` and `gh issue edit` are hook-blocked for the agent
-(design §2.1, `settings/hooks/block-writes.sh`) and the labels REST
-endpoint is blocked with them, exactly as `gh release create` and
-`git push` are — the label is applied by the human, on their machine,
-one command at a time (`rules/labels.md` LB-04, "who performs the
-write"). A removal is handed over the same way, paired with the addition
-that replaces it so the maintainer approves the correction as one act.
+Then offer each write **individually**. Prepare each label change with
+`${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/hand-over.sh --kind label`,
+as its usage describes: one bundle per label per item (`rules/handover.md`
+HO-01, HO-05). **You never run the bundle's `run.sh`** (HO-03): the label
+is applied by the human, on their machine, one command at a time
+(`rules/labels.md` LB-04, "who performs the write"; `gh pr edit` and
+`gh issue edit` stay hook-blocked for the agent, design §2.1,
+`settings/hooks/block-writes.sh`). The reply ends with the printed command
+or commands and says a label needs **triage rights on lq-ai** (HO-04,
+HO-11). A removal is prepared the same way and is offered together with
+the addition that replaces it, so the maintainer sees the correction as
+one act, even though each label is its own bundle. A refusal from the
+script is reported as it was (HO-14).
 **Never batch-write, never hand over a sweep as one compound command,
 and never treat a maintainer's approval of one write as approval of the
 next** —

@@ -18,7 +18,7 @@ description: >-
   /lq-maintainer:triage milestone "<name>".
 disable-model-invocation: true
 argument-hint: "[\"<milestone title>\" | <number>]"
-allowed-tools: Read, Grep, Glob, Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr checks:*), Bash(gh issue list:*), Bash(gh issue view:*), Bash(gh search:*), Bash(git remote:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git show:*), Bash(git status:*), Bash(lq-maintainer-safety-canary)
+allowed-tools: Read, Grep, Glob, Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr checks:*), Bash(gh issue list:*), Bash(gh issue view:*), Bash(gh search:*), Bash(git remote:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git show:*), Bash(git status:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/receipt-store.sh:*), Bash(lq-maintainer-safety-canary)
 ---
 
 # /lq-maintainer:milestone — what is left, and what is blocking it
@@ -183,11 +183,13 @@ evidence against it either (`MS-02.2`).
 ## Step 5 — Read the recorded evidence, and check its age
 
 For each in-scope item, look for this agent's **internal evidence
-record** — the local cache under
-`${CLAUDE_PLUGIN_DATA}/<owner>-<repo>/<item-number>/` today, the
-community repo's `reviews/<pr|issue>-NNNN/` once it exists (design §12
-q.10) — and read the footer's recorded state: lane, category, tier,
-outcome, undo class, issue recommendation, and `pr_head_sha`.
+record** with `${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/receipt-store.sh`
+(`rounds` or `prior`, as its usage describes), which searches every store
+on this machine; the community repo's `reviews/<pr|issue>-NNNN/` is
+another source once it exists (design §12 q.10). Read the footer's
+recorded state: lane, category, tier, outcome, undo class, issue
+recommendation, and `pr_head_sha`. A v1, v2 or v3 footer all read the
+same way for these fields.
 
 - Found, and `pr_head_sha` **is** the item's current head → evidence
   source `receipt @<sha>`.
@@ -270,6 +272,9 @@ milestone over, moves the same lockfile out from under both.
    most worklist-shaped artifact this agent produces, and the agent
    works none of it. A maintainer who declines one has ruled; do not
    re-offer it in the same session and do not argue.
+   Milestone create and assign are not among `hand-over.sh`'s four kinds
+   (`rules/handover.md` HO-05), so they follow the road for the session's
+   write mode, as `rules/runtime.md` RT-04 says.
 4. **Close by saying what this pass was not** (`MI-11`): no deck, no
    receipt, no digest, no public comment, no findings, no tier, no
    coverage statement, no label sync, nothing written to the evidence

@@ -250,6 +250,54 @@ unblocked; and every push round was assembled by hand in chat.
 - Tests: `ci/scripts/test-block-writes.sh` (extended) and
   `ci/scripts/test-hand-over.sh` (new, in `record-tools-test`).
 
+### The skills use the new tools
+
+Every `SKILL.md` except `committee-prep` (already wired); `agents/triage-item.md`,
+`agents/review-pass.md`; `templates/pr-comment.md` PC-12 (new);
+`templates/design-plan.md` DP-04, DP-12; `rules/runtime.md` RT-04,
+`rules/decision-scoping.md` D-07, `rules/salvage.md` S-20,
+`templates/committee-packet.md` CP-08 (one clause each);
+`evals/run-checks.md`; `ci/scripts/test-runtime-compat.sh`. Frontmatter
+changes are permission-bearing and need two maintainer reviews.
+
+- `review-pr`, `review-issue`, `design-plan` and `triage` pull the
+  committee's record once at the start and put both pins in the
+  coverage statement. A failed pull is said plainly and nothing that
+  depends on it is claimed.
+- New receipts are written under the one archive root
+  (`receipt-store.sh root`). Earlier rounds of an item are found across
+  every store on the machine before any comment is read. A receipt for
+  the same head and the same canon pin is shown with its age, and a
+  re-run is offered.
+- Receipts are written with the `receipt:v3` footer. `v1` and `v2` are
+  still read. From a second review on, a receipt says what changed
+  since the last one, and it lists the stated positions the change
+  differs from, each with an ID that stays the same from round to
+  round.
+- `review-pr` runs the ADR and mini-PRD header check when a pull
+  request changes one.
+- A label, a comment, a branch to push or drafted files to open as a
+  pull request leave a session through `hand-over.sh`, in every write
+  mode, as one command a person runs. This replaces posting a comment
+  behind a permission prompt in Claude Code's prompt mode. Writes the
+  script does not cover (an edit of the agent's own earlier comment, a
+  line-anchored review comment, milestone writes) stay as they were.
+- A drafted ADR is still the watermarked, unnumbered draft from
+  `templates/draft-adr.md` and still goes under Attachments. Where a
+  person asks, the same text is also prepared as a hand-over of kind
+  `files`. The agent still never files, numbers, commits or posts one.
+- The posted comment gains one line stating the head that was reviewed.
+- The published deck of a `v3` record is rendered as `v3`.
+- `test-runtime-compat.sh` now fails if any skill's `allowed-tools`
+  holds a `gh` write verb or `git push`, or names a script that does
+  not exist. `evals/run-checks.md` accepts the `v3` footer.
+- Fixed: `receipt-store.sh --help` printed its launcher line instead of
+  its usage.
+- `templates/draft-adr.md` uses the header shape of `templates/adr.md`,
+  so a draft passes the header check; `ci/scripts/test-draft-adr.sh`
+  checks the three templates. `review-pr` passes `--kind` and builds
+  the list of open pull requests for the number check.
+
 ## [0.8.0] — 2026-11-09
 
 Four strands, one design delta

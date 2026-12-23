@@ -4,8 +4,10 @@ Rendered by `skills/review-pr/SKILL.md`, `skills/review-issue/SKILL.md`,
 and (single-item follow-up from batch) `skills/triage/SKILL.md` for
 each **structural residual decision** of an escalated item, per
 `rules/decision-scoping.md` D-06/D-07. **Render, never freehand.**
-Delivered exclusively inside the committee packet's Attachments
-(`templates/committee-packet.md` CP-08) — the agent never commits,
+Delivered inside the committee packet's Attachments
+(`templates/committee-packet.md` CP-08) or, where a person asks for
+it, as a hand-over bundle of kind `files` that a person reads and runs
+(`rules/decision-scoping.md` D-07) — the agent never commits,
 files, numbers, or posts a draft (`rules/salvage.md` S-20), and no
 draft ever satisfies anchoring (`rules/anchoring.md` A-12) until a
 human adopts, numbers, and merges it. Forward-looking,
@@ -61,12 +63,23 @@ ratification. Not canon: this document anchors nothing
 (rules/anchoring.md A-12) and decides nothing until a human
 maintainer adopts, numbers, and merges it. Ratify, amend, or reject.
 
-Status: Draft (unratified — ratify, amend, or reject)
-Decision-makers: <the ratifying human maintainer(s) — never the agent>
-Drafted-from: <PR | issue> #<n> · canon `<sha>` · agent `<x.y.z>` ·
-model `<served model ID>`
-Credit: <contributor name/handle, where the idea originated in the
-contribution (S-22); else "n/a">
+- **Status:** Draft (<YYYY-MM-DD>)
+- **Proposed on:** <YYYY-MM-DD>
+- **Decided on:** n/a
+- **Decided by:** n/a
+- **Basis:** n/a
+- **Minutes:** n/a
+- **Owner:** n/a
+- **Supersedes:** n/a
+- **Superseded by:** n/a
+- **Pull request:** n/a
+- **Tracking issue:** n/a
+- **Number:** ADR-XXXX
+- **Decision-makers:** <the ratifying human maintainer(s) — never the agent>
+- **Drafted from:** <PR | issue> #<n> · canon `<sha>` · agent `<x.y.z>` ·
+  model `<served model ID>`
+- **Credit:** <contributor name/handle, where the idea originated in the
+  contribution (S-22); else "n/a">
 
 ## Context
 

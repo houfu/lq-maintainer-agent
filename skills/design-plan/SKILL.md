@@ -17,7 +17,7 @@ description: >-
   /lq-maintainer:review-issue; for the whole queue, /lq-maintainer:triage.
 disable-model-invocation: true
 argument-hint: <pr|issue> <number>
-allowed-tools: Read, Grep, Glob, Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr list:*), Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh search:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git show:*), Bash(git remote:*), Bash(git status:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/render-deck.sh:*), Bash(lq-maintainer-safety-canary)
+allowed-tools: Read, Grep, Glob, Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr list:*), Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh search:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git show:*), Bash(git remote:*), Bash(git status:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/render-deck.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/pull-record.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/hand-over.sh:*), Bash(lq-maintainer-safety-canary)
 ---
 
 # /lq-maintainer:design-plan — the category-1 path
@@ -86,6 +86,15 @@ Load these first — they are data, not to be paraphrased from memory:
   `${CLAUDE_PLUGIN_ROOT}/rules/tone-gate.md` — the standard every
   drafted line is written under (`CD-01`–`CD-10`) and the gate every
   contributor-facing draft passes afterwards (`TG-NN`).
+- `${CLAUDE_PLUGIN_ROOT}/rules/pull.md` *(v0.9)* — the pull of the
+  committee's record at the start of the run (`PL-NN`). This skill
+  reads ADRs and mini-PRDs, so every statement about a status comes
+  from the pulled record (`PL-04`, `PL-06`).
+- `${CLAUDE_PLUGIN_ROOT}/rules/adr-check.md` *(v0.9)* — the header check
+  a person runs on an ADR or mini-PRD they are filing (`AK-04`); named
+  here so the plan can point to it.
+- `${CLAUDE_PLUGIN_ROOT}/rules/handover.md` *(v0.9)* — how drafted
+  files leave this session as one command a person runs (`HO-NN`).
 
 ## Step 0 — Preconditions and the pinned fields
 
@@ -121,6 +130,17 @@ keeps a work log — record the canary line as its first row.
    field renders `n/a` (`n-a` in the footer), so the four-field tuple
    stays parseable. If a PR's head SHA moves mid-session, re-fetch the
    diff and re-derive the category before rendering anything.
+3. **Pull the committee's record** (`rules/pull.md`, `PL-01`–`PL-06`).
+   The item is now pinned, so run
+   `${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/pull-record.sh --out <work>/record.json`
+   once, by either way its `--help` lists (this clone and a community
+   clone, or `--via gh`). `<work>` is the item's cache folder
+   (Step 10). Both pins it reports, `canon.commit` and
+   `community.commit`, go into the plan's coverage statement beside
+   the canon SHA (`PL-02`). If the pull fails, say so there and claim
+   nothing that depends on it: no ADR or mini-PRD status, no settled
+   row resting on one, and the ADR check in Step 6 reads as not run
+   (`PL-05`).
 
 ## Step 1 — Fetch the item, read-only
 
@@ -247,7 +267,10 @@ render the four `D-04` fields, with the decision content quoted or
 tightly summarized, never merely "touched"), **residual** (no canon
 decides it), or **reserved-human** (canon or these rules reserve it
 permanently — contributor trust, roadmap-worth). Classification inputs
-are **agent-read canon only**; where you cannot produce a
+are **agent-read canon only**, and an ADR or mini-PRD counts as
+deciding something only where `record.json` shows it accepted at the
+pinned commit (`PL-04`; a Proposed or Unknown status is named as such
+and never settles a row, `PL-06`); where you cannot produce a
 verbatim-supported citation for "settled", the sub-question is
 residual — scoping fails toward residual (`D-03`). Conflicting
 verified canon is residual too, with both sources cited and the
@@ -269,7 +292,24 @@ only the placeholder `ADR-XXXX (DRAFT)` or an unnumbered stub, credits
 the contributor (`S-22`), and is delivered as an attachment to the
 plan — **the agent never files, numbers, commits, or posts one**
 (`S-20`, `D-07`), and no draft ever satisfies anchoring (`A-12`) until
-a human adopts, numbers, and merges it. Where two decision texts are
+a human adopts, numbers, and merges it.
+
+**A second road out, when the person asks for it** (`D-07`,
+`rules/handover.md` HO-05, HO-07). The attachment is the default and
+is always produced. Where the person wants the drafts opened as a pull
+request, write them first to `<work>/drafts/` and prepare them with
+`${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/hand-over.sh`, kind
+`files`, as its usage describes: a new branch and a pull request that
+a person opens with the one command it prints. You never run `run.sh`
+(`HO-03`). The reply ends with that command and says the right it
+needs (`HO-04`, `HO-11`). The drafts are the same watermarked text,
+still unnumbered, and still anchor nothing (`A-12`). Say in the plan
+which road was taken. The header check
+(`${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/check-adr.sh`,
+`rules/adr-check.md`) is for a file a person has adopted and is
+filing in the `canon:adr` or `canon:mini-prds` folder of the canon map; a watermarked
+draft is not that file, so the check is offered to the person
+(`AK-04`) and never run to make a draft look filed. Where two decision texts are
 both canon-consistent, render them as Alternatives A/B in one draft —
 drafted, never ranked (`DA-02`).
 
@@ -333,7 +373,7 @@ its settled table and open decisions, the obstacles, the
 decomposition, the drafted contributor response, the committee
 handoff, the coverage statement, the permanently-open human-only
 judgments, the credit line, the attachments, the four pinned fields,
-the attribution line, and the enumerated `receipt:v2` footer with
+the attribution line, and the enumerated `receipt:v3` footer with
 `profile: plan` — **no free text and no quoted contributor content in
 the footer** (§8.4).
 
@@ -418,9 +458,14 @@ permission prompt (or hand the text over to paste): the short public
 note (updated in place if the agent already has one on this item,
 paired with its one-line ping, `PC-09`); the fuller drafted response;
 the DE/mini-PRD stubs and ADR drafts, **handed over as text for a
-human to file, number, and commit** (`S-20`, `D-07`); the committee
+human to file, number, and commit** (`S-20`, `D-07`) or, where the
+person chose the second road in Step 6, as the one `files` hand-over
+command (`HO-05`); the committee
 packet, handed to the maintainer in-chat to route (`E-22`); and the
 sub-issue titles and bodies for the decomposition, filed by a human.
+A comment among these (the short note, the fuller response) is
+prepared with `hand-over.sh`, kind `comment`, as its usage describes;
+you never run `run.sh` (`HO-03`).
 Never batch-post, never post unprompted, and never treat approval of
 one write as approval of the next. If the maintainer runs out of time
 mid-flow, offer the partial plan with its honest coverage statement —

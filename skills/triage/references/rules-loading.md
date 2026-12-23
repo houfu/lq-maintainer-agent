@@ -26,6 +26,10 @@ map just says when each is loaded. All paths resolve against
 | Step 9/10 (draft) | `rules/tone-gate.md` *(v0.7)* | The mechanical pass every contributor-facing draft (`templates/pr-comment.md`, contributor responses, the deck's contributor-readable sections) must pass, after drafting, before it is offered for posting (`TG-NN`): the banned-pattern check with a rewrite, not a veto. Internal artifacts (the internal receipt, committee packets, digests) are exempt |
 | Step 9 (render, escalated items) | `rules/decision-scoping.md` | The settled/residual partition and drafted decision artifacts for the committee packet (`D-NN`, with `templates/draft-adr.md`) — content-only, loaded post-trigger, never a routing input (D-00); batch-bounded per D-11 |
 | Step 10 (label sync) | `rules/labels.md` *(v0.7.2)* | The label projection (`LB-NN`): the settled classification maps onto the target repo's own labels (LB-02, existence-checked via `gh label list`, LB-02a), corrections offered as gated hand-overs within the agent-managed set only (LB-04), the §8.3 carve-outs binding labels as public output (LB-03). Labels are outputs only — never a routing input, and resume never reads them (LB-01) |
+| Step 0 item 6 | `rules/pull.md` *(v0.9)* | The pull of the committee's record (`PL-NN`): once per run before the first item is judged, both pins recorded, a failed pull said plainly and nothing claimed that depends on it. Loaded whole (`LD-03`); a fan-out subagent loads it too |
+| Step 4 / Step 9 (fan-out subagent loads it itself) | `rules/inconsistency.md` *(v0.9)* | Inconsistencies with stated positions (`IC-NN`), tracked by ID from round to round. Loaded whole. Never a routing input (`IC-07`) |
+| Step 10 (before the first write is prepared) | `rules/handover.md` *(v0.9)* | How a write leaves the session (`HO-NN`): `hand-over.sh` prepares it, a person runs the one command it prints. Loaded whole |
+| Step 10 (finalize, only when a maintainer asks what the next site refresh would publish) | `rules/publishing.md` *(v0.9)* | The publisher's rules (`PB-NN`), by spine then sections (`LD-02`). Never a routing input (`PB-14`) |
 
 Loading order matters once: read `rules/injection-posture.md` before
 fetching or reading any PR/issue content. The other eleven Step-2
@@ -55,9 +59,11 @@ group assigned from compacted or summarized memory of the rules is
 invalid. Two branches satisfy that, and **the fan-out is the default**:
 
 1. **Fan out** — one `Task` subagent per item, each loading its rules
-   once in a fresh window. No long context, so nothing to drift from
-   and no re-read to pay. The brief carries **rule paths, never rule
-   content**; the subagent returns the enumerated `receipt:v2` footer
+   once in a fresh window (the Step-2 files for its shape, plus
+   `rules/pull.md` and `rules/inconsistency.md`). No long context, so
+   nothing to drift from and no re-read to pay. The brief carries **rule
+   paths, never rule content**, and the path of `record.json`; the
+   subagent returns the enumerated `receipt:v3` footer
    and its digest line, never findings prose or quoted contributor
    text. Full discipline in `skills/triage/SKILL.md` Step 2.
 2. **Single context** — re-read `rules/lanes.md`,

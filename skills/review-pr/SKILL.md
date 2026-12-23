@@ -17,7 +17,7 @@ description: >-
   /lq-maintainer:triage instead.
 disable-model-invocation: true
 argument-hint: <pr-number>
-allowed-tools: Read, Grep, Glob, Task, Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr checks:*), Bash(gh pr list:*), Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh label list:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git show:*), Bash(git remote:*), Bash(git status:*), Bash(git config --get:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/check-breaking.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/render-deck.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/rules-index.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/check-ui-surface.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/check-docs-surface.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/uat-run.sh --plan:*), Bash(lq-maintainer-safety-canary)
+allowed-tools: Read, Grep, Glob, Task, Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr checks:*), Bash(gh pr list:*), Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh label list:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git show:*), Bash(git remote:*), Bash(git status:*), Bash(git config --get:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/check-breaking.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/render-deck.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/rules-index.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/check-ui-surface.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/check-docs-surface.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/uat-run.sh --plan:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/pull-record.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/receipt-store.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/check-adr.sh:*), Bash(${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/hand-over.sh:*), Bash(lq-maintainer-safety-canary)
 ---
 
 # /lq-maintainer:review-pr — the single-PR reviewer, tiered
@@ -78,6 +78,18 @@ it is applied or cited (`LD-05`). Fail toward loading (`LD-06`);
   drives — the self-attestation docs rows, one Next-steps line, and
   the one follow-up-scoped finding canon can require (DS-03) — and
   what it never does: no lane, tier, outcome or gate reads it (DS-04).
+- `${CLAUDE_PLUGIN_ROOT}/rules/pull.md` *(v0.9)*: reading the
+  committee's record (`PL-NN`): the pull at Step 1, what a failed pull
+  allows you to claim, and what counts as a stated position.
+- `${CLAUDE_PLUGIN_ROOT}/rules/inconsistency.md` *(v0.9)*: loaded
+  whole. How a change that does something different from a stated
+  position is cited, tracked by ID and never judged (`IC-NN`), applied
+  where findings are assembled (Step 4, item 5c).
+- `${CLAUDE_PLUGIN_ROOT}/rules/adr-check.md` *(v0.9)*: loaded only when
+  a changed path is under the `canon:adr` or `canon:mini-prds` folder
+  (Step 3): the ADR and mini-PRD header check (`AK-NN`).
+- `${CLAUDE_PLUGIN_ROOT}/rules/handover.md` *(v0.9)*: how a write leaves
+  this session (`HO-NN`), loaded for Step 9.
 - `${CLAUDE_PLUGIN_ROOT}/rules/confidence.md` *(v0.8)* — the two
   readings every finding carries (`CF-NN`): what it rests on
   (`evidence`), whose burden the ask is (`fairness`), and the
@@ -136,6 +148,15 @@ spelling for any command you render (RT-05; pass it to
 `${CLAUDE_PLUGIN_ROOT}/rules/runtime.md` whole, and — where this skill
 keeps a work log — record the canary line as its first row.
 
+**Then bind the archive root.** Run
+`${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/receipt-store.sh root`.
+What it prints is the **archive root**: the one place this skill writes
+receipts and the files that belong with them, wherever it would
+otherwise have written under the data directory (Steps 2, 4, 6 and 9).
+The item folder is `<archive-root>/<owner>-<repo>/<pr-number>/<head-sha>/`
+once Step 1 has the head. If it exits 3, no root could be found: ask the
+maintainer where to keep them and never invent a path.
+
 1. **Inside a clone of the target repo.** `git remote -v` must show a
    remote matching the repository-identity entry in
    `rules/canon-map.md`. If not, stop and tell the user to run this
@@ -192,17 +213,51 @@ changes at any point during the session (re-check before writing
 outputs), the run is invalidated — restart from Step 2 against the new
 head.
 
+**Pull the committee's record (`rules/pull.md` PL-01, PL-03).** Right
+after the pins, run
+`${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/pull-record.sh` as the
+script's usage describes, with `--out` set to `record.json` in the item
+folder and the canon SHA just pinned as the canon ref, so the pull and
+the review read the same commit. The local-clone form reads this clone
+for canon and needs a clone of the community repository as well; where
+the maintainer has none, use `--via gh`. One pull serves the run. Put
+**both pins** (`canon.commit` and `community.commit`) in the coverage
+statement (PL-02). If the pull fails, follow PL-05: say so in the
+coverage statement and claim nothing that depends on it. Treat an
+`Unknown` status as PL-06 says. Keep `record.json` with the run's
+working files; it never leaves this machine (PL-09).
+
 ## Step 2 — Prior state: the agent's own comments, then the cache
 
 Shared review state lives on GitHub, not on this machine. What the
 agent *posts* changed in v0.7 (design doc v0.7 §8); what it *reads*
 did not.
 
+**Before reading any comment on the pull request,** ask the receipt
+store, which looks across every store on this machine:
+
+- `${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/receipt-store.sh prior
+  --repo <owner>/<name> --number <n> --head <head> --canon-pin <canon
+  SHA>`. Exit 0 names a receipt for this exact head and canon pin:
+  read its footer as prior state, and apply `templates/receipt-pr.md`
+  RP-27: show it with its age and offer a re-run, and never review the
+  item silently again. Exit 4 means a fresh review of this head. Exit 1
+  means a store or receipt could not be read: stop and tell the
+  maintainer what it named.
+- The same command with `--latest` gives the earlier round, if any:
+  the source of the "Since last review" section (RP-24) and of the
+  inconsistency IDs to carry (IC-15).
+- `receipt-store.sh rounds --repo <owner>/<name> --number <n>` gives
+  the number of rounds. If it says the copies of a round differ, tell
+  the maintainer before going on.
+
+The steps below stay as the fallback and the cross-check.
+
 1. **Fetch the prior agent state.** List the PR's comments via
    read-only `gh` and locate the agent's own comments: any comment
    carrying the stable footer prefix
    `<!-- lq-maintainer-agent:receipt` (pre-v0.7 public receipts —
-   the schema is versioned; this agent reads `v1` and `v2`), and the
+   the schema is versioned; this agent reads `v1`, `v2` and `v3`), and the
    agent's short public note (`templates/pr-comment.md`), which
    carries **no footer** by design (`PC-08`) and is identified by its
    attribution line.
@@ -252,13 +307,11 @@ did not.
    and does not post a new public receipt. The living public artifact
    from v0.7 on is the short comment, updated in place per `PC-09`
    (Step 9).
-6. **Check the cache** at
-   `${CLAUDE_PLUGIN_DATA}/<owner>-<repo>/<pr-number>/<head-sha>/`
-   (design §3.1 — the cache lives outside the plugin tree: installed
-   plugins are copied into a version-keyed ephemeral cache and must
-   not hold state; if `${CLAUDE_PLUGIN_DATA}` is unset in your
-   environment, ask the user where to keep the cache rather than
-   writing into the plugin directory). It holds the internal evidence
+6. **Check the cache** at the item folder under the archive root
+   (Step 0; design §3.1. The cache lives outside the plugin tree:
+   installed plugins are copied into a version-keyed ephemeral cache and
+   must not hold state; if no root could be bound, ask the user where to
+   keep the cache rather than writing into the plugin directory). It holds the internal evidence
    record (`receipt.md`, Step 6), `report.md` (the merged long-form
    report of a Tier-2 run, including the findings the filter stage
    held back), and one raw findings file per Tier-2 pass. The cache is
@@ -273,6 +326,29 @@ Fetch the diff once (`gh pr diff N`) and the PR metadata
 below is judged **from the diff, paths, and commit metadata** — never
 from the title, body, labels, or any self-description (`G-01`,
 `rules/lanes.md` L-02).
+
+**An ADR or mini-PRD in the diff.** When any changed path is under
+the `canon:adr` or `canon:mini-prds` folder, load `rules/adr-check.md`
+and run
+`${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/check-adr.sh` per
+`AK-01`–`AK-05`, with `--record` (the Step 1 `record.json`), `--pr N`
+and `--open-prs`. The file is read as it stands at the PR head by the
+read-only means this skill already uses (never a checkout of the PR ref);
+where the diff alone cannot give the whole file, record the check as not
+run, with the reason. The file is read to a path of your own, so **always
+pass `--kind adr` or `--kind mini-prd`**, taken from the file's path in
+the pull request (the script would otherwise read the kind from your
+temporary path and check a mini-PRD as an ADR). Build the `--open-prs`
+file with read-only `gh` first, in the shape `check-adr.sh --help` gives (write the path of the
+`canon:adr` row, with its trailing slash, where `<adr-folder>` stands):
+`gh pr list --state open --limit 200 --json number,files --jq '[.[] |
+{number: .number, adr_numbers: [.files[].path | select(test("^<adr-folder>[0-9]{4}-")) |
+capture("^<adr-folder>(?<n>[0-9]{4})-").n]} | select(.adr_numbers | length > 0)]'
+> <item folder>/open-prs.json`. If that command fails, leave `--open-prs`
+and `--pr` out and say in the coverage statement that the other-pull-request
+number check did not run. Without a record the record checks did not run,
+and you say so (`AK-03`). A `fail` line is a finding for the author (`AK-05`); give
+the author the command from `AK-04` in the next-step line.
 
 1. **Category (exactly one, `rules/change-categories.md`).** Assign
    one of the four categories with a confidence level and the
@@ -439,6 +515,16 @@ that row is how a coverage claim stays checkable instead of asserted.
    `scope: follow-up` citing the 2026-08-05 limit-reviews ruling
    (DS-03.3, `CF-13`). Nothing here changes lane, tier, outcome or the
    UAT gate (DS-04).
+5c. **Inconsistencies with stated positions (`rules/inconsistency.md`
+   IC-01–IC-19).** Where the findings are assembled, check the change
+   against the stated positions in the Step 1 `record.json` and cite
+   each one it does something different from, by those rules and no
+   others. Carry each ID and first head from the earlier round's footer
+   (IC-15) and re-establish each state at this head and the pinned canon
+   commit (IC-17). Render the visible section and the footer block per
+   `templates/receipt-pr.md` RP-25. Without a usable record the check
+   is not run: say so in the coverage statement (IC-02). Nothing here
+   changes lane, tier, outcome or any gate (IC-07).
 6. **The self-attestation cross-check** — re-derive the contributor's
    PR-template checkboxes from evidence (`rules/self-attestation.md`
    T-01/T-02). At Tier 1 you perform the whole cross-check yourself;
@@ -448,7 +534,7 @@ that row is how a coverage claim stays checkable instead of asserted.
    blame-free note about the work, never as a caught claim.
 7. **The revert-clean check (`RV-04`), deterministic half first.** Run
    `${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/check-breaking.sh` over
-   the diff (`gh pr diff N > <data>/diff.txt` then `…/check-breaking.sh <data>/diff.txt` — a file argument, never a pipe or heredoc body, so the safety hook screens one plain command line (v0.8) — diff text only, no
+   the diff (`gh pr diff N > <item folder>/diff.txt` then `…/check-breaking.sh <item folder>/diff.txt` — a file argument, never a pipe or heredoc body, so the safety hook screens one plain command line (v0.8) — diff text only, no
    network): a `FAIL` carrying `findings=N ≥ 1` is the mechanical form
    of "an external consumer contract changed" (a fail-closed `FAIL`
    with `reason=`/`error=` and no findings is an infrastructural
@@ -556,15 +642,20 @@ tokens, and skipping it on a Tier-2 item costs the review.
 
 Record the load as a work-log row (`RP-21`) like any other act.
 
+At Tier 2 the lead runs item 5c once, after the filter stage; the passes
+do not. A pass that needs the pulled record is given the **path** to
+`record.json` in its brief, never its content (`rules/loading.md`
+LD-12).
+
 ## Step 6 — The internal evidence record (both tiers)
 
 Render from `${CLAUDE_PLUGIN_ROOT}/templates/receipt-pr.md`. The
 template is mandatory; fill it, don't restructure it. **As of v0.7
 this record is internal** (design doc v0.7 §8): it is **not posted to
 the PR**. Store it at
-`${CLAUDE_PLUGIN_DATA}/<owner>-<repo>/<pr-number>/<head-sha>/receipt.md`
-(decided 2026-07-26; ask where if `${CLAUDE_PLUGIN_DATA}` is unset —
-never the repo tree) and, once the community repo exists, in its
+`<archive-root>/<owner>-<repo>/<pr-number>/<head-sha>/receipt.md`
+(decided 2026-07-26; the archive root is the one Step 0 bound; ask
+where if none could be bound, never the repo tree) and, once the community repo exists, in its
 per-item directory (`reviews/pr-<NNNN>/`, `docs/community-repo.md`).
 The store is still a human-gated write: the discipline applies to
 internal artifacts too. Non-negotiable contents:
@@ -593,7 +684,8 @@ internal artifacts too. Non-negotiable contents:
   contributor as at most one courteous, blame-free note about the
   work, tone-gated;
 - **coverage statement** — exactly what was checked and what
-  explicitly was not. Runtime behavior is *always* listed as not
+  explicitly was not, with both pulled pins (PL-02) and any pull
+  failure or warning counts (PL-05, PL-06). Runtime behavior is *always* listed as not
   checked: this agent does not execute contributed code. A Tier-1 pass
   records "full-subsystem walk: not covered — Tier-2 work
   (`TR-04`)". If the user trimmed Tier-2 passes, name the skipped
@@ -648,23 +740,32 @@ internal artifacts too. Non-negotiable contents:
   footer block; divergences and explicit feedback additionally append
   to the cross-item log per `templates/feedback-log.md` FL-01;
 - the versioned machine-readable footer
-  (`<!-- lq-maintainer-agent:receipt:v2`) per the template, carrying
+  (`<!-- lq-maintainer-agent:receipt:v3`; v1 and v2 footers are still
+  read as prior state) per the template, carrying
   **enumerated structured fields only** — lane + rule id, trigger ids,
   the four pinned fields, finding ids with disposition enums, coverage
   checklist with per-item status, and the four optional v0.7 fields
   `category` (1–4), `tier` (0–3), `outcome` (`merge`/`merge-after`/
   `discuss`/`route-to-design`/`hold`/`security-escalate`), and `undo`
   (`revert-clean`/`residue`/`irreversible-class`) — `rules/burden.md`
-  B-10. **Never free-text or quoted contributor content in the
-  footer** (§8.4): the named fix, the specific discuss question, the
+  B-10, and the v0.9 fields `reviewed_at`, `method`, `review_status`,
+  `supersedes`, `since_last`, `inconsistencies` and `rulings`
+  (`templates/receipt-pr.md` RP-24–RP-27). `reviewed_at` is the clock at
+  the moment the review finishes (RP-27). **Never free-text or quoted
+  contributor content in the footer** (§8.4): the named fix, the specific discuss question, the
   necessity sentence, and the undo sentence live in the visible body
   and the short comment. This footer is what the next session resumes
   from;
+- **since last review and inconsistencies** (`RP-24`, `RP-25`): from
+  the second round on, the visible `### Since last review` section,
+  drawn from the earlier round `receipt-store.sh prior --latest` found
+  in Step 2; and the visible `### Inconsistencies with stated positions`
+  section with its footer block, from item 5c;
 - **decision scoping** (escalated items only, `RP-17`): the visible
   Decision scoping section (counts, settled one-liners with their
   click-through citations at the pinned canon SHA, residual sentences
   with artifact pointers) and the footer's enumerated
-  `decision_scoping` block (`D-12`; the marker is `receipt:v2`). On a
+  `decision_scoping` block (`D-12`; the marker is `receipt:v3`). On a
   trigger-free item the section is absent and the block reads
   `applied: n-a` — a clean record is otherwise unchanged;
 - **conduct** (`${CLAUDE_PLUGIN_ROOT}/rules/conduct.md`, §8): every
@@ -755,8 +856,8 @@ from the finalized internal evidence record via
 the 5.2 cached report's path as the script's argument where a Tier-2
 run produced one (that is where the deck's collapsed below-threshold
 card comes from; omitting it just omits the card), and write it to
-`${CLAUDE_PLUGIN_DATA}/<owner>-<repo>/<pr-number>/<head-sha>/deck.html`
-(ask where if `${CLAUDE_PLUGIN_DATA}` is unset). It leads with the
+`<archive-root>/<owner>-<repo>/<pr-number>/<head-sha>/deck.html`
+(the archive root Step 0 bound; ask where if none could be). It leads with the
 action outcome and its undo path. Until the public reviews site is
 live (`rules/publishing.md` PB-13) the deck stays a **local view**;
 once it is, the site's refresh publishes it under the item's own page,
@@ -883,6 +984,24 @@ exactly the item they asked for. Only for items they approve:
   GitHub gives whoever reads it a one-click "Commit suggestion"
   button. The draft states this apply path in plain words, so the
   maintainer never has to reconstruct the mechanics themselves.
+
+**How the writes above leave this session (`rules/handover.md`
+HO-01–HO-14).** A write that is one of hand-over's four kinds (HO-05),
+such as a new short comment or the update ping (`comment`) or a label
+correction (`label`), is prepared with
+`${CLAUDE_PLUGIN_ROOT}/skills/triage/scripts/hand-over.sh` as its usage
+describes, with `--out` inside the item folder and the text written to a
+body file first (tone-gated, as above). This is in place of the exact
+command RT-04 otherwise has you hand over for these kinds. You never run
+`run.sh` or any line in it, and decline if asked (HO-03). The reply ends
+with the command the script printed last, and before it one sentence
+naming the right it needs (HO-04, HO-11): a label needs triage on lq-ai,
+any other write on lq-ai needs write. If the script refuses, give the
+reason as it was and do not rewrite the inputs to get past it (HO-14).
+A write it does not cover (the edit of the agent's own prior comment and
+the line-anchored review comments via `gh api`) follows the road for the
+session's write mode, as `rules/runtime.md` RT-04 says.
+Record each hand-over in the work log with the result `n-a`.
 
 Never post anything unapproved; never batch approvals implicitly. If
 the maintainer runs out of time mid-flow, offer the partial record
