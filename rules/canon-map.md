@@ -33,6 +33,7 @@ All lq-ai paths are relative to the lq-ai repository root (the clone
 | `canon:docs-routes` | Documentation surface — "which published documentation pages does this change touch, or sit under?" | routes: `docs/site/routes/`; reference-sources: `api/app/config.py`, `gateway/app/config.py`, `api/app/skills/schema.py`, `gateway.yaml.example`, `mcp.yaml.example`, `docker-compose.yml`; exclude: `site/`, `docs/site/_data/`; exclude-names: __tests__, .test., .spec., uv.lock, package-lock.json | Consumed by `skills/triage/scripts/check-docs-surface.sh` (`rules/docs-surface.md` DS-01/DS-02), mechanically: the route manifests under `routes` are read from the clone **at the pinned canon SHA** (never from the contribution); a changed path that is a route's `source:` is `page-changed`, one in a route's `sources:` whose `source:` is untouched is `source-listed`, one in `reference-sources` (the files the site's generated reference pages are parsed from) is `reference-source`; `exclude` first. Same `class: value; …` shape as `canon:ui-surface`. This row is the **only** place the target's documentation-site layout is written; another project rewrites it, or deletes it — a missing row reads `unknown`, which is a cannot-verify on the docs rows and never a failure of the review (DS-03). Resolvable only at a canon pin at or after lq-ai's docsite launch (2026-10-25); added in v0.8 with the pin advance to that canon. |
 | `canon:prd` | Product requirements — "is this in scope / what does the product promise?" | `docs/PRD.md` | Cite section anchors, not the whole file. §1.6 is the out-of-scope list. §1.8's boundary-register state words (implemented / partial / deferred-with-commitment / rejected-with-reasoning) are borrowed **by analogy** as decision-scoping D-04's status vocabulary, used only where a settled row needs a status and the cited canon states none of its own. |
 | `canon:adr` | Architecture decisions — "was this already decided / does this contradict a decision?" | `docs/adr/` | One file per decision, numbered ADR-NNN. Cite the ADR number. A contradiction without a superseding ADR is escalation trigger E-06. |
+| `canon:mini-prds` | Mini-PRDs — "where do proposals ready for contribution live?" | `docs/contribute/mini-prds/` | One file per proposal. Checked by `rules/adr-check.md` AK-01; the header shape is `templates/mini-prd.md`. Sits beside the file the `canon:easiest-contributions` row names. |
 | `canon:roadmap` | Roadmap — "is this planned, and when?" | `docs/ROADMAP.md` | |
 | `canon:de-list` | Deferred / enhancement list — "was this idea already captured as a DE-XXX?" | `docs/PRD.md#9-deferred-enhancements-and-identified-future-work` (PRD §9 — the DE-XXX backlog, ~150 entries) | Duplicate detection for feature issues searches this list as well as open issues. Salvage disposition S-DE drafts entries for it. |
 | `canon:honest-state` | Honest project state — "does this doc/claim overstate what actually works?" | `docs/HONEST-STATE.md` | The truthfulness anchor for the docs lane (lanes rule L-23, anchoring A-04); no contribution may overclaim relative to it. |
@@ -49,6 +50,22 @@ All lq-ai paths are relative to the lq-ai repository root (the clone
 | `canon:codeowners` | Security-routed paths — "is this path CODEOWNERS-sensitive?" | `CODEOWNERS` (lives at `.github/CODEOWNERS` in lq-ai; the drift check accepts either location) | Source of the sensitive-path escalation trigger E-01 and fast-lane exclusion L-11. |
 | `canon:pr-template` | PR self-attestation — "what did the contributor certify, and does the diff bear it out?" | `.github/PULL_REQUEST_TEMPLATE.md` | Source checklist for the self-attestation cross-check (`rules/self-attestation.md`, T-02/T-04). Read from the clone's `main` at the pinned canon SHA — never from the contribution's own rendering; a diff that modifies this file is flagged (T-02). |
 | `canon:issue-templates` | Issue-form prerequisites — "what did the filer certify?" | `.github/ISSUE_TEMPLATE/` | Issue-profile side of the cross-check (`rules/self-attestation.md` T-06): prerequisite boxes are re-performed (C-60 duplicate search, E-08 content screening), never trusted. |
+
+## The committee's repository
+
+The committee keeps its record in a second repository (named by
+`rules/pull.md`), not in the code repository. Its two locations the
+rules need are listed here with a key each, beside the table above, so
+that they are still encoded only in this file. Their paths are written
+without backticks on purpose: `ci/canon-drift-check.yml` resolves every
+backticked path in this file against the code repository, where these
+two do not exist. They resolve against the community commit
+`pull-record.sh` pins (`rules/pull.md` PL-02).
+
+| Key | Question class | Path in the committee's repository | Notes |
+| --- | --- | --- | --- |
+| `community:decision-log` | Decision log — "what has the committee decided, and on what date?" | decisions/README.md | Read by `pull-record.sh` into `record.json`; consumed by `rules/adr-check.md` AK-03 and by `reconcile-record.sh`. |
+| `community:minutes` | Minutes — "what was recorded at a meeting?" | the meetings/ folder, one notes file per meeting, named by its date | Read by `pull-record.sh` into `record.json`; a minutes link in an ADR header points here. |
 
 ## Usage rules
 
