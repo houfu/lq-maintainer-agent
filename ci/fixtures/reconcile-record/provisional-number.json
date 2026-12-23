@@ -1,0 +1,61 @@
+{
+  "schema": "lq-maintainer-agent:record:v1",
+  "generated_at": "2026-12-23T08:00:00Z",
+  "canon": {
+    "repo": "example/canon",
+    "ref": "main",
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "community": {
+    "repo": "example/community",
+    "ref": "main",
+    "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "adrs": [
+    {
+      "number": "0108",
+      "path": "docs/adr/0108-topic-0108.md",
+      "title": "Topic 0108",
+      "status": "Accepted",
+      "status_raw": "Accepted",
+      "status_date": null,
+      "decided_on": null,
+      "minutes_link": null,
+      "owner_present": true,
+      "deciding_body_present": true,
+      "header_shape": "bold-lines",
+      "supersedes": [],
+      "superseded_by": []
+    }
+  ],
+  "mini_prds": [],
+  "decisions": [
+    {
+      "row": 1,
+      "date": "2026-09-02",
+      "decision": "d",
+      "canonical_raw": "c",
+      "minutes_path": "meetings/2026-09-02-weekly/notes.md",
+      "status_raw": "Accepted",
+      "adr_numbers": [
+        "0108"
+      ],
+      "pr_numbers": [],
+      "provisional": true,
+      "minutes_only": false
+    },
+    {
+      "row": 2,
+      "date": "2026-09-03",
+      "decision": "d",
+      "canonical_raw": "c",
+      "minutes_path": "meetings/2026-09-03-weekly/notes.md",
+      "status_raw": "Accepted",
+      "adr_numbers": [],
+      "pr_numbers": [],
+      "provisional": true,
+      "minutes_only": false
+    }
+  ],
+  "meetings": []
+}

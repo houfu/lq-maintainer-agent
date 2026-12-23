@@ -1,0 +1,74 @@
+# record-tools-test.yml — tests for the tools that read the committee's
+# record and prepare the committee's weekly page.
+#
+# BLOCKING. Deterministic and cheap: pure python3 stdlib plus git, no API
+# tokens, no canon clone, no network. Each test builds throwaway git
+# repositories from the synthetic fixtures under ci/fixtures/ and runs the
+# script against those.
+#
+#   test-pull-record.sh       skills/triage/scripts/pull-record.sh
+#                             (rules/pull.md PL-NN): both sources are read at
+#                             a commit resolved first, every header shape the
+#                             project has used is parsed, what cannot be read
+#                             stays Unknown, and the `gh` road makes GET calls
+#                             only.
+#   test-reconcile-record.sh  skills/triage/scripts/reconcile-record.sh: each
+#                             finding kind, the ADR index, the next free
+#                             number, and that the output words no
+#                             recommendation.
+#
+# NOTE — file location (§3.1): GitHub Actions only discovers workflows under
+# .github/workflows/. ci/ is the reviewed source of truth; a byte-identical
+# copy ships at .github/workflows/record-tools-test.yml. The first step fails
+# if the two diverge — edit ci/, then copy to .github/workflows/.
+#
+# Supply-chain hygiene (§3.6): third-party actions pinned by full commit SHA.
+
+name: record-tools-test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "skills/triage/scripts/pull-record.sh"
+      - "skills/triage/scripts/reconcile-record.sh"
+      - "ci/scripts/test-pull-record.sh"
+      - "ci/scripts/test-reconcile-record.sh"
+      - "ci/fixtures/pull-record/**"
+      - "ci/fixtures/reconcile-record/**"
+      - "ci/record-tools-test.yml"
+      - ".github/workflows/record-tools-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: record-tools-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record-tools-test:
+    name: record tools tests (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this repo
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Verify ci/ source and .github/workflows/ copy are in sync
+        run: |
+          set -euo pipefail
+          if ! cmp -s ci/record-tools-test.yml .github/workflows/record-tools-test.yml; then
+            echo "::error file=ci/record-tools-test.yml::ci/record-tools-test.yml and .github/workflows/record-tools-test.yml differ — ci/ is the reviewed source; copy it to .github/workflows/."
+            exit 1
+          fi
+
+      - name: Run the pull tests
+        run: |
+          set -euo pipefail
+          sh ci/scripts/test-pull-record.sh
+
+      - name: Run the reconcile tests
+        run: |
+          set -euo pipefail
+          sh ci/scripts/test-reconcile-record.sh
