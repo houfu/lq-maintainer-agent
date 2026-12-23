@@ -50,7 +50,8 @@ every session the maintainer opens -- including ones where they are
 simply a coder on the repo. The canary therefore also ARMS the session:
 it writes a marker named by the SHA-256 hex of the payload's
 `session_id` (never the raw id) under ~/.lq-maintainer/armed/ (mode
-0700), holding the UTC time it was written, and appends `armed=yes` to
+0700), holding the UTC time it was written (for a person reading it;
+the hook never compares it with the clock), and appends `armed=yes` to
 its line (`armed=failed` if the marker cannot be written; the skill
 then stops). From then on every Bash call in that session gets the
 REVIEW floor -- everything this docstring describes, unchanged. A
@@ -74,9 +75,10 @@ gh issue create / edit, gh label and gh release edits, gh pr / issue
 comment, other non-GET gh api -- passes this hook and meets the host's
 ordinary permission evaluation. Fail-closed: no usable `session_id`
 string, an unreadable marker directory, or a marker that exists but
-cannot be parsed all mean ARMED. Only a readable directory with no
-fresh marker for this session (none, or one older than 24 hours)
-yields the coder floor. Arming is one-way: there is no disarm command,
+cannot be read all mean ARMED. A marker never goes stale: a session
+is armed for its whole life, however long the thread runs. Only a
+readable directory with no marker for this session yields the coder
+floor. Arming is one-way: there is no disarm command,
 because a prompt-injected agent would run it, and any Bash command
 naming `.lq-maintainer/armed`, or naming `.lq-maintainer` with a write
 or delete verb or a redirection, is blocked in both floors, so the
@@ -205,6 +207,58 @@ BARE_WRAPPERS = {
 # Wrappers that take flags/values before the real command; their
 # dash/digit/assignment arguments are skipped by the head-finder.
 ARGY_WRAPPERS = {"env", "sudo", "doas", "xargs", "nice", "stdbuf", "timeout", "ionice"}
+# Option grammar of each wrapper that takes option values, so the value is
+# consumed and the command that follows is the one judged. sf = short flags
+# without a value; sv = short options with a required value (glued or the next
+# token); so = short options whose value, if any, is glued; lf = long flags;
+# lv = long options with a required value (`=V` or the next token); lo = long
+# options with an optional `=V`; pos = positional arguments before the command
+# (timeout's DURATION); assign = NAME=VALUE words may precede the command;
+# split = the short option whose value is itself a command line (env -S).
+# An option not listed is UNPARSED: the review floor then judges every later
+# token as a possible command start (fail toward blocking).
+WRAPPER_OPTS = {
+    "env": {"sf": "i0v", "sv": "uCSPa", "so": "", "split": "S", "assign": True, "pos": 0,
+            "lf": {"--ignore-environment", "--null", "--debug", "--list-signal-handling",
+                   "--help", "--version"},
+            "lv": {"--unset", "--chdir", "--split-string", "--argv0"},
+            "lo": {"--default-signal", "--ignore-signal", "--block-signal"}},
+    "sudo": {"sf": "AbBEeHiKklnPSsVv", "sv": "ugpCDRrtTUa", "so": "", "assign": True, "pos": 0,
+             "lf": {"--askpass", "--background", "--bell", "--edit", "--set-home", "--login",
+                    "--remove-timestamp", "--reset-timestamp", "--non-interactive",
+                    "--preserve-groups", "--stdin", "--shell", "--validate", "--version",
+                    "--help", "--list", "--no-update"},
+            "lv": {"--user", "--group", "--host", "--prompt", "--close-from", "--chdir",
+                   "--chroot", "--role", "--type", "--command-timeout", "--other-user"},
+            "lo": {"--preserve-env"}},
+    "doas": {"sf": "Lns", "sv": "uC", "so": "", "pos": 0, "lf": set(), "lv": set(), "lo": set()},
+    "xargs": {"sf": "0oprtxV", "sv": "IEnsPdLaJRS", "so": "eil", "pos": 0,
+              "lf": {"--null", "--no-run-if-empty", "--open-tty", "--interactive", "--verbose",
+                     "--exit", "--show-limits", "--version", "--help"},
+              "lv": {"--arg-file", "--delimiter", "--max-args", "--max-chars", "--max-procs",
+                     "--process-slot-var"},
+              "lo": {"--replace", "--eof", "--max-lines"}},
+    "nice": {"sf": "", "sv": "n", "so": "", "pos": 0, "lf": {"--help", "--version"},
+             "lv": {"--adjustment"}, "lo": set()},
+    "stdbuf": {"sf": "", "sv": "ioe", "so": "", "pos": 0, "lf": {"--help", "--version"},
+               "lv": {"--input", "--output", "--error"}, "lo": set()},
+    "timeout": {"sf": "vfp", "sv": "sk", "so": "", "pos": 1,
+                "lf": {"--foreground", "--preserve-status", "--verbose", "--help", "--version"},
+                "lv": {"--signal", "--kill-after"}, "lo": set()},
+    "ionice": {"sf": "thV", "sv": "cnpPu", "so": "", "pos": 0,
+               "lf": {"--ignore", "--help", "--version"},
+               "lv": {"--class", "--classdata", "--pid", "--pgid", "--uid"}, "lo": set()},
+    # BARE_WRAPPERS that take options (the others take none).
+    "time": {"sf": "pvlhaqV", "sv": "fo", "so": "", "pos": 0,
+             "lf": {"--portability", "--verbose", "--append", "--quiet", "--help", "--version"},
+             "lv": {"--format", "--output"}, "lo": set()},
+    "exec": {"sf": "cl", "sv": "a", "so": "", "pos": 0, "lf": set(), "lv": set(), "lo": set()},
+    "command": {"sf": "pvV", "sv": "", "so": "", "pos": 0, "lf": set(), "lv": set(), "lo": set()},
+    "setsid": {"sf": "cfw", "sv": "", "so": "", "pos": 0,
+               "lf": {"--ctty", "--fork", "--wait", "--help", "--version"}, "lv": set(), "lo": set()},
+    "nohup": {"sf": "", "sv": "", "so": "", "pos": 0, "lf": {"--help", "--version"},
+              "lv": set(), "lo": set()},
+}
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "mksh"}
 # Interpreters: a quoted string or heredoc body handed to one is code.
 INTERPRETERS = {
@@ -268,6 +322,10 @@ UAT_RUNNER = "uat-run.sh"
 UAT_VALUE_FLAGS = {"--pr", "--sha", "--expectations", "--changed", "--out",
                    "--clone", "--canon-map"}
 SITE_REFRESH = "site-refresh.sh"
+# A hand-over bundle's run.sh (skills/triage/scripts/hand-over.sh) does a git
+# push and gh writes for a PERSON to run; an armed session never runs it.
+HANDOVER_RUN = "run.sh"
+BUNDLE_DIR_RE = re.compile(r"^[0-9]{8}T[0-9]{6}Z-")
 
 CANARY = "lq-maintainer-safety-canary"
 CANARY_MARKER = "LQ-MAINTAINER SAFETY FLOOR ACTIVE"
@@ -282,10 +340,11 @@ RUNTIME = "unknown"
 WRITE_MODE = "hand-over"
 
 # Two floors (RT-09). Set by main(); True = review floor. Fail-closed:
-# anything other than a readable, fresh-marker-absent answer is armed.
+# anything other than a readable, marker-absent answer is armed.
 ARMED = True
+PAYLOAD_CWD = None   # the payload's cwd, when there is one (set by main)
+CD_SEEN = False      # a cd/pushd was screened: relative paths no longer resolve
 ARMED_DIR = os.path.join("~", ".lq-maintainer", "armed")  # from HOME only, no override
-ARM_TTL_SECONDS = 24 * 3600
 
 # Coder floor: gh `delete` subcommands are destructive in every mode,
 # like gh api DELETE.
@@ -381,29 +440,24 @@ def marker_dir():
 
 
 def is_armed(data):
-    """RT-09. True = review floor. Only a readable directory without a
-    fresh marker for this session yields the coder floor."""
+    """RT-09. True = review floor. A marker never goes stale. Only a
+    readable directory without a marker for this session yields the
+    coder floor."""
     key = session_key(data)
     if key is None:
         return True  # no session identity: never weaker than review
     path = os.path.join(marker_dir(), key)
     try:
-        with open(path, "r") as f:
-            stamp = f.read().strip()
+        with open(path, "rb") as f:  # binary: no content can raise
+            f.read()
     except FileNotFoundError:
-        # Either the marker or the directory is absent; both read as
-        # "never armed". Anything else (permissions, a non-directory in
-        # the path) falls through to the armed default below.
-        return False
-    except OSError:
-        return True
-    try:
-        when = datetime.datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ")
-    except ValueError:
-        return True  # present but unreadable: fail closed
-    when = when.replace(tzinfo=datetime.timezone.utc)
-    age = (datetime.datetime.now(datetime.timezone.utc) - when).total_seconds()
-    return age <= ARM_TTL_SECONDS  # a stale marker is ignored
+        # The marker or the directory is absent: "never armed". But a
+        # dangling symlink at the marker path is an entry that exists
+        # and cannot be read: armed.
+        return os.path.lexists(path)
+    except Exception:
+        return True  # directory, permissions, anything else: armed
+    return True  # a marker exists and is readable: armed, whatever it says
 
 
 def arm(data):
@@ -631,6 +685,7 @@ def analyze_segment(segment, depth):
             analyze(tok, depth + 1)
 
     i, n = 0, len(segment)
+    expanded = False
     while i < n:
         tok = segment[i]
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tok):
@@ -647,45 +702,160 @@ def analyze_segment(segment, depth):
             continue
         base = tok.rsplit("/", 1)[-1]
         if base in BARE_WRAPPERS or base in ARGY_WRAPPERS:
+            if base in WRAPPER_OPTS and not expanded:
+                expanded = True  # once per segment; the chain recurses itself
+                judge_wrapped(segment, i, base, depth)
             i += 1
             continue
-        if base in SHELLS:
-            rest = segment[i + 1:]
-            flags = [a for a in rest if a.startswith("-")]
-            if not any("c" in f.lstrip("-") for f in flags if not f.startswith("--")):
-                # `sh script args`: the script and its arguments are one
-                # command -- screen them together, so a script's own flags
-                # (uat-run.sh --plan) are seen with it.
-                j = 0
-                while j < len(rest) and rest[j].startswith("-"):
-                    j += 1
-                if j < len(rest):
-                    analyze_segment(rest[j:], depth + 1)
-                    for arg in rest[j + 1:]:
-                        if " " in arg or "\t" in arg:
-                            analyze(arg, depth + 1)  # a quoted command line as an argument
-                return
-            # sh -c 'code': every non-flag argument may be code.
-            for arg in rest:
-                if not arg.startswith("-"):
-                    analyze(arg, depth + 1)
+        dispatch(segment, i, base, depth)
+        return
+
+
+def dispatch(segment, i, base, depth):
+    """Judge the command whose name is segment[i] (basename `base`)."""
+    if base in SHELLS:
+        rest = segment[i + 1:]
+        flags = [a for a in rest if a.startswith("-")]
+        if not any("c" in f.lstrip("-") for f in flags if not f.startswith("--")):
+            # `sh script args`: the script and its arguments are one
+            # command -- screen them together, so a script's own flags
+            # (uat-run.sh --plan) are seen with it.
+            j = 0
+            while j < len(rest) and rest[j].startswith("-"):
+                j += 1
+            if j < len(rest):
+                analyze_segment(rest[j:], depth + 1)
+                for arg in rest[j + 1:]:
+                    if " " in arg or "\t" in arg:
+                        analyze(arg, depth + 1)  # a quoted command line as an argument
             return
-        if base == "gh" or base == "gh.exe":
-            check_gh(segment[i + 1:])
-            return
-        if base == "git" or base == "git.exe":
-            check_git(segment[i + 1:])
-            return
-        if base == UAT_RUNNER:
-            check_uat(segment[i + 1:])
-            return
-        if base == SITE_REFRESH:
-            check_site_refresh(segment[i + 1:])
-            return
-        if base in ("git-push", "git-send-pack", "git-receive-pack"):
-            block("%s -- push plumbing; writing to any remote is human-only" % base)
+        # sh -c 'code': every non-flag argument may be code.
+        for arg in rest:
+            if not arg.startswith("-"):
+                analyze(arg, depth + 1)
+        return
+    if base == "gh" or base == "gh.exe":
+        check_gh(segment[i + 1:])
+        return
+    if base == "git" or base == "git.exe":
+        check_git(segment[i + 1:])
+        return
+    if base == UAT_RUNNER:
+        check_uat(segment[i + 1:])
+        return
+    if base == SITE_REFRESH:
+        check_site_refresh(segment[i + 1:])
+        return
+    if base == HANDOVER_RUN:
+        check_handover(segment[i])
         scan_rest(segment[i:], depth)
         return
+    if base in (".", "source") and i + 1 < len(segment):
+        if segment[i + 1].rsplit("/", 1)[-1] == HANDOVER_RUN:
+            check_handover(segment[i + 1])
+    if base in ("cd", "pushd"):
+        global CD_SEEN
+        CD_SEEN = True
+    if base in ("git-push", "git-send-pack", "git-receive-pack"):
+        block("%s -- push plumbing; writing to any remote is human-only" % base)
+    scan_rest(segment[i:], depth)
+
+
+def judge_wrapped(segment, i, base, depth):
+    """segment[i] is a wrapper with an option grammar: judge the command it
+    runs. Parsed -> that command (and any `env -S` command line). Unparsed
+    option -> every later token is judged as a command start."""
+    res = parse_wrapper(base, segment, i)
+    if res is None:
+        for j in range(i + 1, len(segment)):
+            judge_at(segment, j, depth)
+        return
+    start, splits, tail = res
+    for s in splits:
+        analyze(s + " " + shlex.join(segment[tail:]), depth + 1)
+    if start is not None and start < len(segment):
+        analyze_segment(segment[start:], depth)
+
+
+def judge_at(segment, j, depth):
+    """Judge segment[j] as a command start, wrappers not expanded (the
+    caller visits every position)."""
+    tok = segment[j]
+    if " " in tok or "\t" in tok:
+        analyze(tok, depth + 1)
+        if tok.startswith("-") and "=" in tok:
+            analyze(tok.partition("=")[2], depth + 1)  # --split-string=git push
+        return
+    if (re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tok) or tok.startswith("-")
+            or re.match(r"^[0-9]", tok)):
+        return
+    base = tok.rsplit("/", 1)[-1]
+    if base in BARE_WRAPPERS or base in ARGY_WRAPPERS:
+        return
+    dispatch(segment, j, base, depth)
+
+
+def parse_wrapper(base, seg, i):
+    """Parse the options of wrapper seg[i]. Returns None when an option is
+    not in its grammar, else (start, splits, tail): start = index of the
+    command it runs (None if none), splits = `env -S` command-line strings,
+    tail = index from which the remaining words follow."""
+    spec = WRAPPER_OPTS[base]
+    n, j, splits, pos = len(seg), i + 1, [], spec["pos"]
+    longs = spec["lf"] | spec["lv"] | spec["lo"]
+    while j < n:
+        t = seg[j]
+        if t == "--":
+            j += 1
+            break
+        if spec.get("assign") and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", t):
+            j += 1
+            continue
+        if t == "-" and base == "env":
+            j += 1
+            continue
+        if t.startswith("--"):
+            name, eq, val = t.partition("=")
+            hits = [x for x in longs if x == name] or [x for x in longs if x.startswith(name)]
+            if len(hits) != 1:
+                return None
+            name = hits[0]
+            if name in spec["lv"]:
+                if not eq:
+                    val = seg[j + 1] if j + 1 < n else None
+                    j += 1
+                if name == "--split-string" and val is not None:
+                    splits.append(val)
+            j += 1
+            continue
+        if t.startswith("-") and len(t) > 1:
+            if base == "nice" and re.match(r"^-[0-9]+$", t):
+                j += 1  # legacy `nice -5 cmd`
+                continue
+            cluster, k, took_next = t[1:], 0, False
+            while k < len(cluster):
+                c = cluster[k]
+                if c in spec["sf"]:
+                    k += 1
+                    continue
+                if c in spec["so"]:
+                    break
+                if c in spec["sv"]:
+                    val = cluster[k + 1:]
+                    if not val:
+                        val = seg[j + 1] if j + 1 < n else None
+                        took_next = True
+                    if c == spec.get("split") and val is not None:
+                        splits.append(val)
+                    break
+                return None
+            j += 2 if took_next else 1
+            continue
+        break
+    while pos > 0 and j < n:
+        j += 1
+        pos -= 1
+    return (j if j < n else None), splits, min(j, n)
 
 
 def scan_rest(tokens, depth):
@@ -729,6 +899,37 @@ def check_uat(args):
             return
         i += 1
     gated_write("uat-run.sh (runs contributed code in the UAT sandbox, rules/uat.md UA-05)")
+
+
+def check_handover(path):
+    """Review floor: a command that executes a hand-over bundle's run.sh is
+    blocked. A bundle is a run.sh in a directory named <UTC stamp>-..., or
+    beside a HANDOVER.md; a path that cannot be resolved to an existing file
+    (a variable, a path relative to a directory a cd changed) counts as one.
+    A run.sh that exists with neither is not a bundle."""
+    if not ARMED:
+        return
+    why = ("a hand-over bundle's run.sh does a git push and gh writes; a "
+           "hand-over is run by a person in their own terminal, never by the "
+           "agent (rules/handover.md)")
+    def bundle_dir(d):
+        return bool(BUNDLE_DIR_RE.match(os.path.basename(d.rstrip("/"))))
+    if bundle_dir(os.path.dirname(path)):
+        block("run.sh in a stamped hand-over bundle directory -- " + why)
+    if re.search(r"[$`*?\[{]", path) or (CD_SEEN and not os.path.isabs(path)
+                                         and not path.startswith("~")):
+        block("run.sh at a path the hook cannot resolve -- " + why)
+    full = os.path.expanduser(path)
+    if not os.path.isabs(full):
+        full = os.path.join(PAYLOAD_CWD or os.getcwd(), full)
+    full = os.path.abspath(full)
+    if not os.path.isfile(full):
+        block("run.sh at a path that is not an existing file -- " + why)
+    real = os.path.realpath(full)
+    for f in (full, real):
+        d = os.path.dirname(f)
+        if bundle_dir(d) or os.path.exists(os.path.join(d, "HANDOVER.md")):
+            block("run.sh of a hand-over bundle -- " + why)
 
 
 def check_site_refresh(args):
@@ -1002,7 +1203,7 @@ def check_git_review_sources(sub, rest):
 
 
 def main():
-    global RUNTIME, WRITE_MODE, ARMED
+    global RUNTIME, WRITE_MODE, ARMED, PAYLOAD_CWD
     raw = sys.stdin.read()
     try:
         data = json.loads(raw)
@@ -1012,6 +1213,8 @@ def main():
         block("malformed hook input JSON (fail-closed)")
     RUNTIME, WRITE_MODE = detect(data)
     ARMED = is_armed(data)
+    if isinstance(data.get("cwd"), str) and data["cwd"]:
+        PAYLOAD_CWD = data["cwd"]
     tool_input = data.get("tool_input") or {}
     command = tool_input.get("command") if isinstance(tool_input, dict) else None
     if isinstance(command, list) and all(isinstance(t, str) for t in command):
@@ -1028,5 +1231,20 @@ def main():
     sys.exit(0)
 
 
+def guarded_main():
+    """Any unexpected exception exits 2 with a one-line reason, never 1:
+    a PreToolUse exit 1 does not block, so it would fail open."""
+    try:
+        main()
+    except SystemExit:
+        raise
+    except BaseException as exc:
+        sys.stderr.write(
+            "BLOCKED by lq-maintainer-agent safety hook: unexpected %s in the "
+            "hook (fail-closed).\n" % type(exc).__name__
+        )
+        sys.exit(2)
+
+
 if __name__ == "__main__":
-    main()
+    guarded_main()

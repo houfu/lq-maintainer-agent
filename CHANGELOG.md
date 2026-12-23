@@ -197,6 +197,59 @@ folder, and the refresh still ships with `PUBLISH=no`.
 - `publish/site-refresh.sh` also refuses when a Claude Code or Codex
   process is an ancestor of its shell, whatever the environment says.
 
+### A review session is armed for its whole life, and every write leaves it as one command
+
+`rules/runtime.md` RT-09 (changed); `settings/hooks/block-writes.sh`;
+`settings/README.md`; `rules/handover.md` HO-01..HO-14 (new);
+`rules/loading.md` LD-02 (one entry). Both parts are permission-bearing
+and need two maintainer reviews. From the session logs: a review thread
+stopped being one 24 hours after its canary and writes went through
+unblocked; and every push round was assembled by hand in chat.
+
+- The marker that arms a review session no longer expires. The hook
+  never compares it with the clock. A maintainer who wants to code
+  opens a new session. Old markers stay on disk; the agent never
+  deletes them.
+- A marker the hook cannot read now arms the session instead of failing
+  open. That covers an empty file, a directory, a dangling link and
+  bytes that are not text. Any unexpected error inside the hook blocks
+  the call.
+- `skills/triage/scripts/hand-over.sh` prepares a write and never runs
+  it. Four kinds: a branch that is ready to push and open as a pull
+  request; drafted files that are on no branch yet; one label; one
+  comment. It writes a folder holding `HANDOVER.md` (what will be sent,
+  to where, each file with its sha256, the right the person needs, how
+  to undo it), `run.sh`, and the payload, then prints one command. A
+  person with the rights runs it. The agent never does.
+- It refuses, leaving nothing behind: a remote that is not the named
+  repository on github.com, by fetch or by any push address; a remote
+  address that holds a credential; a file that is a link or sits
+  outside `--source-root`; any change to `.github/workflows/` or
+  `.github/actions/`; a control, bidi or invisible character in an
+  argument; an output folder inside a repository; a force push or a
+  delete. `run.sh` checks the push address and every payload file
+  again before it sends anything.
+- The hook reads the options of `env`, `sudo`, `doas`, `timeout`,
+  `xargs`, `nice`, `stdbuf` and `ionice` that take a value, so the
+  command behind them is the one judged; an option it does not know
+  makes every later word a possible command. On the review floor it
+  blocks running a hand-over's `run.sh`.
+- `run.sh` fetches the base branch from the checked address and refuses
+  unless the recorded base is part of it, then refuses any change under
+  `.github/workflows/` or `.github/actions/`. Every git call in the
+  prepare step and in `run.sh` runs with the clone's hooks, signing
+  program, external diff, pager and proxy settings switched off, and a
+  clone whose own config sets any of them is refused. Kind `files`
+  refuses to overwrite an existing file unless it is named with
+  `--replace`. A source root of `/` or the home folder, an address with
+  any userinfo and a control character in an address are refused.
+- `settings/README.md` states three limits this does not fix: the hook
+  does not read a script's contents, does not recognise a command built
+  at run time or piped into a shell, and the marker can be deleted by a
+  path it does not recognise.
+- Tests: `ci/scripts/test-block-writes.sh` (extended) and
+  `ci/scripts/test-hand-over.sh` (new, in `record-tools-test`).
+
 ## [0.8.0] — 2026-11-09
 
 Four strands, one design delta

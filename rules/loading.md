@@ -67,6 +67,9 @@ bytes, later, and only the ones that bear.
   conditional under `D-00`), `milestones` (scoped runs only),
   `committee` (the `committee-prep` skill only, which reads it whole at
   its Step 1; no review or triage run loads it),
+  `handover` (only at the step where a run has a write to hand to a
+  person; it then loads whole, since a refusal the agent did not read is
+  one it will try to work around, `HO-01`),
   `adr-check` (only when a pull request changes an ADR or a mini-PRD —
   `AK-01`; under the size floor, so it then loads whole, `LD-03`),
   `publishing` (the finalize step only, when a maintainer asks to see

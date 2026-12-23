@@ -100,16 +100,18 @@ human-only in every mode.
 **The marker.** `~/.lq-maintainer/armed/` (created mode `0700`), one
 file per session, named by the SHA-256 hex of the hook payload's
 `session_id` — never the raw id — and holding the UTC time it was
-written. A marker older than 24 hours is ignored, so a stale session
-lapses to the coder floor; a later canary re-arms it. The directory is
+written, for a person reading it; the hook never compares it with the
+clock. A marker never expires: a review session stays armed for its
+whole life. Old markers stay on disk, they are small, and a person may
+delete them outside the agent. The directory is
 found from `HOME` only. There is deliberately **no environment
 override** for it: one would be a disarm switch an agent could set. The
 test harness gives each run a throwaway `HOME` instead.
 
 **Fail-closed.** A payload with no usable `session_id` string, a marker
-directory the hook cannot read, or a marker it cannot parse all mean
+directory the hook cannot read, or a marker it cannot read all mean
 **armed** — today's review floor, never weaker. Only a readable
-directory with no fresh marker for this session yields the coder floor.
+directory with no marker for this session yields the coder floor.
 (With no `session_id` the canary prints `armed=yes`: there is nothing to
 key a marker on, but the review floor applies to every call anyway.)
 
@@ -327,6 +329,18 @@ supports. Hooks can be bypassed by:
   floor covers the Bash tool; a review run reads GitHub through `gh`
   in Bash and never through a connector (RT-09), and a connector write
   is the same detectable deviation as any other bypass;
+- **what a command line does not show** *(v0.9)* — the hook reads the
+  command line, not the contents of a script file the command runs, so a
+  script that does a blocked thing inside is not seen. A command assembled
+  at run time from variables or command substitution is not recognised,
+  and neither is one fed to a shell on its standard input (`… | sh`,
+  `… | xargs sh`).
+  The arming marker is a file in the user's home folder, so a session that
+  deletes it by a path the hook does not recognise is no longer armed. The
+  hook is a floor, not a sandbox. A script reached through a launcher the
+  hook does not parse (`flock`, `watch`, `find -exec` with a `;`) is
+  judged by its command words only, so `site-refresh.sh`, `uat-run.sh`
+  and a hand-over `run.sh` behind one of those are not recognised;
 - **`--dangerously-skip-permissions`** — hooks do not run at all under
   it. **`docs/onboarding.md` therefore forbids running triage sessions
   with permission checks disabled**; there is no legitimate triage

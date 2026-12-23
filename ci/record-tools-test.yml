@@ -27,6 +27,13 @@
 #                             of the one before.
 #   test-receipt-store.sh     skills/triage/scripts/receipt-store.sh: one
 #                             archive root, rounds across stores, read-only.
+#   test-hand-over.sh         skills/triage/scripts/hand-over.sh
+#                             (rules/handover.md HO-NN): the script prepares
+#                             a bundle and one command and runs nothing; it
+#                             refuses any remote that is not the named
+#                             repository on github.com, any file outside its
+#                             source root, any workflow file, and any
+#                             control or invisible character.
 #
 # NOTE — file location (§3.1): GitHub Actions only discovers workflows under
 # .github/workflows/. ci/ is the reviewed source of truth; a byte-identical
@@ -58,6 +65,10 @@ on:
       - "ci/scripts/test-receipt-store.sh"
       - "ci/fixtures/receipt-store/**"
       - "ci/fixtures/pull-record/**"
+      - "skills/triage/scripts/hand-over.sh"
+      - "rules/handover.md"
+      - "ci/scripts/test-hand-over.sh"
+      - "ci/fixtures/hand-over/**"
       - "ci/fixtures/reconcile-record/**"
       - "ci/record-tools-test.yml"
       - ".github/workflows/record-tools-test.yml"
@@ -115,3 +126,8 @@ jobs:
         run: |
           set -euo pipefail
           sh ci/scripts/test-receipt-store.sh
+
+      - name: Run the hand-over tests
+        run: |
+          set -euo pipefail
+          sh ci/scripts/test-hand-over.sh
