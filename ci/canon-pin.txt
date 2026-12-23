@@ -4,4 +4,4 @@
 # Advanced only by the scheduled canon-pin-advance job in
 # ci/canon-drift-check.yml, which opens a PR: review that PR with its
 # drift-check result and the goldens it re-flags.
-e548ad429f0160152751722c919a00949ccfaec4
+07784d9509aa8c6c3d6c2838277c9f2ecf8c3373
