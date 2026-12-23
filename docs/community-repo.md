@@ -19,8 +19,9 @@ not exist yet. It is written now because the v0.7 deliverable split
 (design doc v0.7 §8) — deck public, PR/issue comment short, receipt
 internal — is shaped to drop into this layout the moment the repo is
 created, without another redesign. Until then, every artifact this
-document describes lives in the maintainer's local cache
-(`${CLAUDE_PLUGIN_DATA}`) exactly as it does today.
+document describes lives in the maintainer's local cache, under the one
+archive root that `receipt-store.sh root` prints (`${CLAUDE_PLUGIN_DATA}`
+unless another is set), exactly as it does today.
 
 ## Purpose
 
@@ -67,7 +68,8 @@ README.md            # the index — see below
   keyed by its GitHub number. `deck.html` is the self-contained,
   no-JavaScript render `skills/triage/scripts/render-deck.sh` already
   produces (design v0.6 §8.6); `state.yaml` is the enumerated footer
-  block (`lq-maintainer-agent:receipt:v2` schema, unchanged) lifted
+  block (the `lq-maintainer-agent:receipt:v3` schema, which the agent
+  writes now; v1 and v2 footers are still read) lifted
   out of the HTML comment into its own file; `notes.md` is the
   free-text evidence the footer deliberately never carries —
   findings, coverage statement, self-attestation cross-check,
@@ -111,9 +113,10 @@ README.md            # the index — see below
 ## State home
 
 Today, the enumerated footer state (`category`/`tier`/`outcome`/`undo`
-and everything else in the `lq-maintainer-agent:receipt:v2` schema)
-lives in the maintainer's local cache — there is no other durable
-home yet. Once this repo exists, `reviews/<kind>-NNNN/state.yaml`
+and everything else in the `lq-maintainer-agent:receipt:v3` schema;
+v1 and v2 footers are still read) lives in the maintainer's local
+cache, under the one archive root that `receipt-store.sh root` prints
+— there is no other durable home yet. Once this repo exists, `reviews/<kind>-NNNN/state.yaml`
 **becomes** that state's durable home: a resuming session reads
 `state.yaml` first, the local cache second. Nothing about the schema
 changes in the move — `templates/receipt-pr.md` remains the
@@ -189,13 +192,21 @@ reasoning about its own queue — three categories stay elsewhere:
 - **Committee packets**, per the carve-out above — maintainer-facing
   material with no public-readiness bar applied yet.
 - **The cross-item feedback log** (`templates/feedback-log.md`). The
-  per-item `### Maintainer decision` section (and its `decision`
-  footer block) travels with the receipt into `state.yaml` +
-  `notes.md` here like everything else the receipt carries — but the
-  aggregated maintainer-to-agent feedback log stays in the local
-  cache: it is commentary on the agent's performance across items
-  (eval-seeding material), not the project's public reasoning about
-  its queue.
+  per-item `### Maintainer decision` section and its `decision` and
+  `rulings` footer blocks are the maintainer's own words to the agent,
+  and they are never published: the record informs only
+  (`rules/publishing.md` PB-09). Nor does the aggregated
+  maintainer-to-agent feedback log, which stays in the local cache: it
+  is commentary on the agent's performance across items (eval-seeding
+  material), not the project's public reasoning about its queue.
+  Where a decision stands is read from GitHub and, once the committee
+  has decided, from its decision log, never typed by the plugin.
+- **A publishing default.** The published record is open by default:
+  every reviewed item, open or merged, is eligible, not only merged
+  ones. Items that signal a security concern are held until a
+  maintainer clears them, one item at a time
+  (`rules/publishing.md` PB-03, PB-16). That is a rule for when
+  publishing happens. Nothing has been published.
 
 ## Open questions this document does not close
 

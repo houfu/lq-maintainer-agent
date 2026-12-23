@@ -252,8 +252,9 @@ review from one. New comments look like the short note described
 above, with the fuller record kept in the deck and the maintainer's
 internal records instead of posted publicly. (If you can see the raw
 markdown, the footer marker
-on any older comment reads `lq-maintainer-agent:receipt:v2` — not
-`:v1`; if you spot a page anywhere still citing `:v1`, that page is
+on any older comment reads `lq-maintainer-agent:receipt:v2`. The
+footer the agent writes now reads `receipt:v3`, and v1 and v2 footers
+are still read. A page that cites a version other than these three is
 stale, not the schema.)
 
 ## Where to go from here

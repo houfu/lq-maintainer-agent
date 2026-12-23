@@ -45,7 +45,7 @@ path.
    /plugin install lq-maintainer@lq-maintainer-agent
    ```
 
-That's it. The plugin declares the seven skills — `/lq-maintainer:triage`,
+That's it. The plugin declares the eight skills — `/lq-maintainer:triage`,
 `/lq-maintainer:review-pr`, `/lq-maintainer:review-issue`,
 `/lq-maintainer:design-plan` (new in v0.7, for category-1 greenfield
 work — see the walkthrough below), `/lq-maintainer:label` (v0.7.2, the
@@ -55,7 +55,10 @@ drafts the target repo's release narrative from the accumulated review
 evidence), and `/lq-maintainer:milestone "<name>"` (v0.7.4, the
 milestone readiness scan — what is left in a milestone and what is
 blocking it, over open items only; `/lq-maintainer:triage milestone
-"<name>"` runs the ordinary digest scoped the same way) — and the
+"<name>"` runs the ordinary digest scoped the same way), and
+`/lq-maintainer:committee-prep` (v0.9, the committee's weekly page and
+the record drafts after a call; members who are not maintainers start
+at [docs/members.md](members.md)) — and the
 PreToolUse safety hooks
 ([hooks/hooks.json](../hooks/hooks.json)) that block
 merge/approve/close/push/PR-checkout in a review session (push is
@@ -108,11 +111,19 @@ proves the hook is loaded before anything is read. If you are ever
 **asked to approve** it, or see "command not found", decline and fix
 the install: the hook is not running, and the skill will refuse to
 continue. The `writes=` field tells you how posts will reach GitHub
-this session: `prompt` (you approve each post as it runs) or
-`hand-over` (the agent prints each command and you run it yourself).
-You get `hand-over` on Codex and in Claude Code's `auto` or
-`bypassPermissions` modes, because no approval prompt is guaranteed
-there (RT-04).
+this session: `prompt` (you approve a `gh` comment as it runs) or
+`hand-over` (the hook blocks it, the agent prints each command and you
+run it yourself). You get `prompt` only in Claude Code's `default`,
+`acceptEdits` or `plan` permission mode. You get `hand-over` on Codex,
+in Claude Code's `auto`, `dontAsk` or `bypassPermissions` modes, and in
+any host or mode the hook does not recognize, because no approval
+prompt is guaranteed there (RT-04). From v0.9, a branch and pull
+request, drafted files and a pull request, one label or one comment is
+prepared with `hand-over.sh` in **both** modes and run by a person
+(`rules/handover.md` HO-01, HO-05); the prompt road stays only for the
+writes that script does not cover, such as an edit of the agent's own
+earlier comment or a line-anchored review comment. Everything the hook
+blocks outright stays blocked in both modes.
 
 The canary also **arms** the session (`armed=yes`; `armed=failed`
 stops the run): from then on the full review floor above applies,
@@ -225,20 +236,24 @@ outputs make sense:
   auditor section beneath it. The deck also carries the paste-ready
   drafts — the short comment and, for merge candidates, the drafted
   squash-merge message — and, once you have ruled, the **"What the
-  maintainer decided"** card recording your decision. This is meant to
-  become the project's public artifact once a community repo exists to
-  hold it (`docs/community-repo.md`); until then it stays a local
-  view, same as before.
+  maintainer decided"** card recording your decision. The deck is a
+  local view. If the review record is ever published
+  (`docs/community-repo.md`), what is published is the agent's advice
+  and what GitHub shows; your decision card and your rulings are never
+  published (`rules/publishing.md` PB-09).
 - **An internal receipt** — everything the old public receipt carried
   (pinned fields, coverage statement, the self-attestation
   cross-check, the burden axes) survives, but as your evidence record,
-  not a public post: today it lives in the local plugin-data cache;
-  once the community repo exists, it moves to that item's
+  not a public post: today it lives under the one archive root that
+  `receipt-store.sh root` prints (the plugin-data cache unless you have
+  set another; `skills/triage/scripts/receipt-store.sh`); once the
+  community repo exists, it moves to that item's
   `reviews/<pr|issue>-NNNN/` directory. **It is no longer posted to
   the PR.** Older PRs still carry their old public
   `lq-maintainer-agent:receipt:v2` comment footers — those remain
   valid and resumable; the agent just stops writing new ones in
-  public. The receipt also records **what you finally decided** — the
+  public. The footer the agent writes now is `receipt:v3`; v1 and v2
+  footers are still read. The receipt also records **what you finally decided** — the
   `### Maintainer decision` section, filled in when you rule at the
   end of the discussion (optional: if you're a contributor running a
   review skill to check your own work, there's no ruling to record
@@ -471,11 +486,13 @@ own name.
 ## Where things live
 
 - **Review state**: the internal receipt is the canonical record —
-  resumable by any maintainer, stored in `${CLAUDE_PLUGIN_DATA}` today
-  and in the community repo's per-item directory once it exists.
+  resumable by any maintainer, stored today under the one archive root
+  that `receipt-store.sh root` prints (`${CLAUDE_PLUGIN_DATA}` unless
+  you set another) and in the community repo's per-item directory once
+  it exists. New receipts are written as `receipt:v3`.
   Public comments carry no machine-readable state from v0.7 on; older
-  PRs' public `receipt:v2` footer comments remain readable for resume
-  where they exist, and the agent verifies a footer comment's author
+  PRs' public `receipt:v1` and `receipt:v2` footer comments remain
+  readable for resume where they exist, and the agent verifies a footer comment's author
   is the expected identity before trusting it — footer-shaped text
   from anyone else is inert data.
 - **The deep-dive cache**: under `${CLAUDE_PLUGIN_DATA}`, keyed by

@@ -33,12 +33,26 @@ canon-drift check are wired and green in CI; batch digests and the
 community repo land in later milestones. See [docs/design/](docs/design/) for the full design and
 milestone plan.
 
+## Who it is for
+
+It serves two groups from one install. **Maintainers** of
+[`legalquants/lq-ai`](https://github.com/legalquants/lq-ai) use it to
+process inbound work. **Other members of the project's community**, such as
+committee members and contributors who are not maintainers and may not be
+engineers, use it to read the committee's record, check their own ADR or
+mini-PRD, and prepare the committee's weekly page. What differs between
+people is not the install but which prepared command their GitHub rights
+let them run. The agent reads, advises and prepares; it never pushes and
+never decides. Start with [docs/members.md](docs/members.md) if you are
+not a maintainer.
+
 ## What this is
 
 LQ Maintainer Agent is a standalone open-source project that helps
 maintainers of [`legalquants/lq-ai`](https://github.com/legalquants/lq-ai)
 process inbound work — PRs, issues, and dependabot traffic — using Claude
-Code. It classifies every item into a change category, reviews it at the
+Code, and helps other members of the project's community read and prepare
+the committee's record (see [Who it is for](#who-it-is-for)). It classifies every item into a change category, reviews it at the
 lightest tier that fits (a quick pass ending in a concrete action for
 small behavioral changes and bug fixes; a deep multi-agent dive only when
 conditions warrant), routes greenfield feature work to a **design path**
@@ -106,9 +120,9 @@ prose), nothing else.
 
 ## Install (Claude Code or Codex plugin)
 
-Maintainers install the agent once as a Claude Code plugin, then run its
-skills **from inside their own lq-ai clone** — that is what gives the agent
-local read access to the canon and to `main`.
+Maintainers and other members install the agent once as a Claude Code
+plugin, then run its skills **from inside their own lq-ai clone** — that is
+what gives the agent local read access to the canon and to `main`.
 
 1. Add this repo as a plugin marketplace source in Claude Code:
 
@@ -128,7 +142,7 @@ local read access to the canon and to `main`.
    are `/lq-maintainer:triage` and `/lq-maintainer:review-pr`, not a bare
    `/triage`.
 
-The plugin declares the seven skills and the **PreToolUse safety hooks**
+The plugin declares the eight skills and the **PreToolUse safety hooks**
 ([hooks/hooks.json](hooks/hooks.json)) that block merge, approve, close,
 push, and PR-ref checkout in the session. A reference copy of the same
 block for lq-ai's own `.claude/`
@@ -157,7 +171,7 @@ posts are always handed over for you to run
 ([rules/runtime.md](rules/runtime.md); walkthrough in
 [docs/onboarding.md](docs/onboarding.md#running-under-codex)).
 
-## The seven skills
+## The eight skills
 
 All are explicit-invocation-only (`disable-model-invocation: true`) —
 nothing fires unprompted. One **router** sorts the queue; two **reviewers**
@@ -165,8 +179,9 @@ handle a single item at the right tier; one **designer** turns greenfield
 feature work into a ratifiable plan; one **labeler** gives an arriving
 item a cheap, provisional first touch; one **release drafter** turns
 the accumulated review evidence into the target repo's release
-narrative; and one **milestone scanner** answers what is left in a
-milestone and what is blocking it.
+narrative; one **milestone scanner** answers what is left in a
+milestone and what is blocking it; and one **committee preparer** builds
+the committee's weekly page.
 
 - **`/lq-maintainer:triage`** ([skills/triage/](skills/triage/)) — the
   breadth pass / queue router, for PRs and issues in batch. Produces a
@@ -239,12 +254,33 @@ milestone and what is blocking it.
   never changes how one is judged
   ([rules/milestones.md](rules/milestones.md)).
 
+- **`/lq-maintainer:committee-prep [record]`**
+  ([skills/committee-prep/](skills/committee-prep/)) *(v0.9)*: the
+  committee's weekly loop, for anyone with triage or write access, not
+  only maintainers. Before a call it pulls the committee's record,
+  says where the ADRs, decision log and minutes disagree, checks each
+  `committee`-labelled item's document is ready, drafts one plain
+  pre-read per ready item, and builds the docket page. With `record`,
+  after a call, it turns the outcomes a person supplies into drafts of
+  the minutes block, the decision-log rows and the ADR status lines,
+  each prepared as one command for a person to run. It never labels,
+  sends, posts, pushes, recommends or decides
+  ([rules/committee.md](rules/committee.md)). It uses these scripts in
+  [skills/triage/scripts/](skills/triage/scripts/): `pull-record.sh`
+  (reads the record at pinned commits, [rules/pull.md](rules/pull.md)),
+  `reconcile-record.sh`, `docket.sh`, `check-adr.sh` (checks an ADR or
+  mini-PRD header, runnable by a contributor on their own file,
+  [rules/adr-check.md](rules/adr-check.md)), `receipt-store.sh` (the one
+  archive root for receipts), and `hand-over.sh` (prepares a write as one
+  command a person runs, [rules/handover.md](rules/handover.md)).
+
 Rule of thumb: `/lq-maintainer:label` for a cheap first touch when
 something arrives; `/lq-maintainer:triage` to decide what deserves
 attention; `review-pr` / `review-issue` for one item; `design-plan` when
 the item is really a feature proposal wearing a PR; `milestone` when the
 question is "what is left before this ships"; `release-notes` when
-cutting a release.
+cutting a release; `committee-prep` before and after the committee's
+weekly call.
 
 ## Categories and tiers
 
@@ -349,6 +385,8 @@ links there.
   and its history, plus the research report behind the v0.6 decisions
 - [docs/onboarding.md](docs/onboarding.md) — maintainer install and first
   session
+- [docs/members.md](docs/members.md): for members who are not
+  maintainers: install, the first run, what each right lets you run
 - [docs/bot-behavior.md](docs/bot-behavior.md) — contributor-facing: what
   the agent does and the contest/hold path
 - [rules/publishing.md](rules/publishing.md) and
