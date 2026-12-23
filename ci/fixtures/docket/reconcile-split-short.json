@@ -1,0 +1,27 @@
+{
+  "schema": "lq-maintainer-agent:reconcile:v1",
+  "record": {
+    "canon_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "community_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "findings": [
+    {
+      "kind": "accepted-without-log-row",
+      "adr": "0101",
+      "detail_code": "no-row",
+      "refs": [
+        "docs/adr/0101-x.md"
+      ]
+    }
+  ],
+  "counts": {
+    "accepted-without-log-row": 7,
+    "duplicate-number": 1,
+    "provisional-number": 2,
+    "proposed-but-cited": 3
+  },
+  "detail_counts": {
+    "accepted-without-log-row:no-row": 2,
+    "accepted-without-log-row:predates-log": 4
+  }
+}

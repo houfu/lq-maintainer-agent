@@ -81,6 +81,44 @@ a header against the committee's record.
   index file, which the project does not have.
 - Tests: `ci/scripts/test-check-adr.sh`, added to `record-tools-test`.
 
+### The committee's weekly page, and a skill to prepare it
+
+`skills/committee-prep/` (new skill); `rules/committee.md` CM-01..CM-37
+(new); `templates/pre-read.md`, `templates/committee-outcome.md` (new).
+The committee decides at its weekly call. What it lacked was one page,
+the same each week, that says what is asked, what is ready and what has
+waited longest.
+
+- `skills/triage/scripts/docket.sh build` writes the docket as one
+  self-contained page (and as markdown and JSON): where the record
+  disagrees with itself, then one row per item carrying the `committee`
+  label, oldest first, each Ready, Not ready or On hold with the reason.
+  The decision asked is the item's own sentence. The page ranks nothing
+  and recommends nothing.
+- `docket.sh record` takes the outcomes a person supplies (accepted,
+  agreed in direction, deferred, declined, each with its basis, next
+  step, owner and date) and writes drafts: the outcomes block for the
+  minutes, the decision-log rows, the status lines, and what carries
+  over.
+- `/lq-maintainer:committee-prep` runs the loop for anyone with triage
+  or write access: pull, reconcile, collect, ready check, one pre-read
+  per ready item drawn only from the document under decision, the
+  docket; and after the call, the record drafts as hand-over commands.
+  It never applies the label, sends, posts or decides. Where the label
+  cannot be read it takes a hand-kept items file and says so.
+- `docket.sh record --log-file` writes the whole decision log with the
+  new rows added after the last row and nothing else changed. Only that
+  whole file is handed over; a fragment of an existing file never is
+  (CM-24). A decided item stays on the page under "Decided, record not
+  yet written" until `--recorded` names it. Pre-read text is put into
+  the page (`--pre-reads`). The page says "Not ready for this call" and
+  explains the two commits it was made from. `docket.sh --strings` lists
+  every fixed sentence, and the test fails on any sentence that is
+  neither one of them nor an item's own text.
+- Tests: `ci/scripts/test-docket.sh`, and `ci/scripts/test-record-chain.sh`,
+  which runs pull, reconcile, the ADR check and the docket each on the
+  one before's real output. Both are added to `record-tools-test`.
+
 ## [0.8.0] — 2026-11-09
 
 Four strands, one design delta

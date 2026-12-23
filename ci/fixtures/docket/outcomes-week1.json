@@ -1,0 +1,6 @@
+{"call_date": "2026-12-23", "present": 5, "outcomes": [
+  {"ref": "PR 101", "outcome": "accepted", "basis": "vote", "next_step": "Add the log row and the status line", "owner_role": "minutes-taker", "due": "2026-12-30", "return_date": null},
+  {"ref": "PR 102", "outcome": "deferred", "basis": "consensus-at-call", "next_step": "Author to name the deciding body", "owner_role": "document owner", "due": "2027-01-13", "return_date": "2027-01-20"},
+  {"ref": "Issue 104", "outcome": "agreed-in-direction", "basis": "consensus-at-call", "next_step": "Ratification date to be found in the minutes", "owner_role": "maintainer", "due": "2027-01-06", "return_date": null},
+  {"ref": "PR 108", "outcome": "declined", "basis": "vote", "next_step": "Record the decline and close the pull request", "owner_role": "maintainer", "due": "2026-12-30", "return_date": null}
+]}
